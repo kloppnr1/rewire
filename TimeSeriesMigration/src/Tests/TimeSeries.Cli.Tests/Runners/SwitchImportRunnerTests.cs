@@ -382,41 +382,39 @@ public sealed class SwitchImportRunnerTests : IDisposable
     private static readonly DateTime FirstIn2023 = new(2022, 12, 31, 23, 0, 0, DateTimeKind.Utc); // 2023-01-01 Danish
 
     // Production 571313103103408103: switch 2023-09-18, meter history from 2026-01-01 (QuarterHourly), first date in
-    // Settl 2023-01-01. Post sends 2023-01-01 → 2026-01-01, so the Hour series must exist: Hourly from the first date,
-    // QuarterHourly from the switch, both with the earliest meter entry's values. The 2024 entry stays as it is.
+    // Settl 2023-01-01. Post sends 2023-01-01 → 2026-01-01, so the Hour series must exist. Settl rejects import rows
+    // dated before its first meter entry (production, 2026-11), so no rows: the metering point is listed by hand, with
+    // Hourly from the first date and QuarterHourly from the switch.
     [Fact]
-    public async Task ASwitchBeforeSettlsMeterHistory_GetsTheOldResolutionFromTheMeteringPointsFirstDate()
+    public async Task ASwitchBeforeSettlsMeterHistory_IsListedByHandInSettl_WithoutRows()
     {
         var id = InSettl(Mp1);
         _settl.First[id] = FirstIn2023;
 
         Assert.Equal(0, await Run(Switches((Mp1, "2023-09-18", "PT15M"))));
 
-        var meters = Rows(MetersPath);
-        Assert.Equal(
-            [
-                ("2023-01-01", "Hourly", $"{Mp1}_PT1H", "4200", "25", "kWh"),
-                ("2023-09-18", "QuarterHourly", $"{Mp1}_PT15M", "4200", "25", "kWh"),
-            ],
-            meters.Select(m => (m["Date"], m["MeterReadingOccurrence"], m["MeasuredTimeSeriesName"], m["EstimatedAnnualVolume"],
-                m["Ampere"], m["QuantityUnit"])));
-        Assert.All(meters, m => Assert.Equal(("Update", "False"), (m["Action"], m["OverwriteFuture"])));
+        Assert.Empty(Rows(MetersPath));
+        Assert.Contains(_logs, l => l.Contains($"MP {Mp1}: {SwitchImportRunner.BeforeMeterHistoryByHand}"));
         Assert.Contains(_logs, l => l.Contains(
-            $"MP {Mp1}: switch before Settl's meter history (2024-01-01): Hourly from 2023-01-01 (first date in Settl), QuarterHourly from 2023-09-18, values from 2024-01-01"));
-        Assert.Contains(_logs, l => l.StartsWith("MeteringPointMeters: 2 row(s) for 1 metering point(s)", StringComparison.Ordinal));
+            $"MP {Mp1}: set in the Settl UI: Hourly from 2023-01-01 (first date in Settl), QuarterHourly from 2023-09-18, " +
+            "non-profiled settlement method, values as Settl's meter entry at 2024-01-01"));
+        Assert.Contains(_logs, l => l.Contains($"1  {SwitchImportRunner.BeforeMeterHistoryByHand}"));
+        Assert.Contains(_logs, l => l.StartsWith("MeteringPointMeters: 0 row(s) for 0 metering point(s)", StringComparison.Ordinal));
     }
 
-    // On Settl's earliest meter entry: that entry already has the new resolution, so only the old one is added before it.
+    // On Settl's earliest meter entry: that entry already has the new resolution, so only the old one is to add before it.
     [Fact]
-    public async Task ASwitchOnSettlsEarliestMeterEntry_GetsOnlyTheOldResolutionBeforeIt()
+    public async Task ASwitchOnSettlsEarliestMeterEntry_IsListedByHand_WithOnlyTheOldResolution()
     {
         var id = InSettl(Mp1);
         _settl.First[id] = FirstIn2023;
 
         Assert.Equal(0, await Run(Switches((Mp1, "2024-01-01", "PT15M"))));
 
-        Assert.Equal([("2023-01-01", "Hourly", $"{Mp1}_PT1H")],
-            Rows(MetersPath).Select(m => (m["Date"], m["MeterReadingOccurrence"], m["MeasuredTimeSeriesName"])));
+        Assert.Empty(Rows(MetersPath));
+        Assert.Contains(_logs, l => l.Contains(
+            $"MP {Mp1}: set in the Settl UI: Hourly from 2023-01-01 (first date in Settl), non-profiled settlement method, " +
+            "values as Settl's meter entry at 2024-01-01"));
     }
 
     [Fact]

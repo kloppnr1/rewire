@@ -85,8 +85,8 @@ public sealed class SettlSwitchImportReader(ISettlMeteringPointClient meteringPo
 /// blanked (clarified 2026-11-12). MeterType is not a column of the template, so the import cannot carry it. Settl creates a series the
 /// rows name that it lacks (<c>&lt;MP&gt;_PT1H</c>, like the <c>&lt;MP&gt;_PT15M</c> it has): featuretest
 /// 571313115101027361, 2026-11-10.
-/// A switch on or before Settl's earliest meter entry gets the old resolution from the metering point's first date in
-/// Settl instead (DecideBeforeMeterHistoryAsync): post sends values from before the meter history.
+/// A switch on or before Settl's earliest meter entry is listed as by hand in Settl, with the dates to enter there
+/// (DecideBeforeMeterHistoryAsync): the import cannot add versions before Settl's first meter entry.
 /// Left out: a switch on or before the metering point's first date in Settl, one whose earliest entry already has the
 /// old value (imported before), and a metering point with more than one switch (by hand).
 /// <para>
@@ -108,6 +108,9 @@ public sealed class SwitchImportRunner(ISwitchImportSettlReader settl, Action<st
     public const string CorrectionSuffix = "_correction";
     public const string BackupSuffix = "_backup";
     public const string MeterTypeSuffix = "_metertype";
+
+    /// <summary>The result for a switch before Settl's meter history: no rows, the Settl UI has to add the versions.</summary>
+    public const string BeforeMeterHistoryByHand = "by hand in Settl: switch before Settl's meter history (the import cannot add versions before it)";
 
     /// <summary>A row of resolution-switches: the metering point, ChangeDate and the switched-to MeterReadingOccurrence.</summary>
     internal sealed record SwitchRow(string MeteringPoint, DateOnly ChangeDate, string NewOccurrence);
@@ -185,7 +188,7 @@ public sealed class SwitchImportRunner(ISwitchImportSettlReader settl, Action<st
         var failed = outcomes.Where(o => o.Result.StartsWith("ERROR", StringComparison.Ordinal)).ToList();
         foreach (var o in outcomes.Where(o => o.Result != "Import"))
             log($"  MP {o.MeteringPoint}: {o.Result}");
-        foreach (var o in outcomes.Where(o => o.Result == "Import"))
+        foreach (var o in outcomes)
             foreach (var note in o.Notes)
                 log($"  MP {o.MeteringPoint}: {note}");
         if (failed.Count > 0)
@@ -276,10 +279,13 @@ public sealed class SwitchImportRunner(ISwitchImportSettlReader settl, Action<st
     /// A switch on or before Settl's earliest meter entry. Settl's meter history has only the new resolution, but post
     /// sends values from before it (the window runs back from the delivery start), so the old resolution needs a version
     /// there for Settl to create its series: production 571313103103408103, switch 2023-09-18, meter history from
-    /// 2026-01-01, window and first date in Settl 2023-01-01. The old resolution goes from the metering point's first date
-    /// in Settl, the new one from ChangeDate when that is before the earliest meter entry (on it, that entry already
-    /// has it). Both rows carry the earliest meter entry's values. Left out: a switch on or before the first date (no
-    /// time before it to give the old resolution), and an earliest meter entry that is not the new resolution.
+    /// 2026-01-01, window and first date in Settl 2023-01-01. The import cannot add it: Settl rejects rows dated before
+    /// its first meter entry (Update: "Message: {2}"; Create: "must have a SettlementMethod and
+    /// MeterReadingOccurence"; production, 2026-11). Only the Settl UI can, so no rows: the metering point is listed
+    /// as by hand, with the old resolution from the metering point's first date in Settl and the new one from
+    /// ChangeDate when that is before the earliest meter entry (on it, that entry already has it). Left out: a switch on
+    /// or before the first date (no time before it to give the old resolution), and an earliest meter entry that is not
+    /// the new resolution.
     /// </summary>
     private async Task<Outcome> DecideBeforeMeterHistoryAsync(SwitchRow row, Guid marketId, DateTime earliestMeterEntry,
         Resolution oldResolution, Resolution newResolution, CancellationToken cancellationToken)
@@ -298,12 +304,12 @@ public sealed class SwitchImportRunner(ISwitchImportSettlReader settl, Action<st
             return new Outcome(mp, $"left out: switch before Settl's meter history, but its earliest meter entry is not {newResolution.Occurrence}, by hand");
 
         var meterFrom = ToDanishDate(earliestMeterEntry);
-        List<ImportRow> rows = [new ImportRow(mp, firstDate, oldResolution, entry)];
-        if (row.ChangeDate < meterFrom)
-            rows.Add(new ImportRow(mp, row.ChangeDate, newResolution, entry));
-        return new Outcome(mp, "Import", rows,
-            [$"switch before Settl's meter history ({meterFrom:yyyy-MM-dd}): {oldResolution.Occurrence} from {firstDate:yyyy-MM-dd} " +
-             $"(first date in Settl), {newResolution.Occurrence} from {row.ChangeDate:yyyy-MM-dd}, values from {meterFrom:yyyy-MM-dd}"]);
+        var newPart = row.ChangeDate < meterFrom
+            ? $", {newResolution.Occurrence} from {row.ChangeDate:yyyy-MM-dd}"
+            : "";
+        return new Outcome(mp, BeforeMeterHistoryByHand, Notes:
+            [$"set in the Settl UI: {oldResolution.Occurrence} from {firstDate:yyyy-MM-dd} (first date in Settl){newPart}, " +
+             $"non-profiled settlement method, values as Settl's meter entry at {meterFrom:yyyy-MM-dd}"]);
     }
 
     /// <summary>
