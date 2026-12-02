@@ -4,7 +4,9 @@
 
 .DESCRIPTION
     Reads Settl only (never writes to it) and writes only to the share. Runs the OpsCli next to
-    this script. Every step writes a log to -LogDir and ends with OK or NOT OK.
+    this script (export-sonwin: Settl -> domain -> SonWin customer model). Each run also saves the
+    Settl read as a snapshot in <Share>\<Env>\snapshots\<run>, kept as long as the runs. Every step
+    writes a log to -LogDir and ends with OK or NOT OK.
 
     Steps, in the order you use them:
       Trial       Export 5 customers to <Share>\<Env>-trial and check them. Safe to repeat.
@@ -38,6 +40,9 @@ param(
     # The 'Payment Agreement' CSV exported from Settl. Optional; when given it must be less than 24 hours old.
     [string] $PaymentCsv,
 
+    # Files in each run besides customers.jsonl: csv and/or xlsx, comma separated. Empty: JSON Lines only.
+    [string] $Formats = '',
+
     # Time of day for the nightly run (Schedule step).
     [string] $At = '02:15',
 
@@ -64,7 +69,8 @@ function Invoke-OpsCli([string[]] $Arguments, [string] $Name) {
 }
 
 function Get-ExportArguments([switch] $Trial) {
-    $arguments = @('export-active-customers', '--env', $Environment, '--deliver-to', $Share)
+    $arguments = @('export-sonwin', '--env', $Environment, '--deliver-to', $Share)
+    $arguments += @('--format', (@('jsonl') + ($Formats -split ',' | Where-Object { $_.Trim() }) -join ','))
     if ($Trial) { $arguments += @('--limit', '5') }
     if ($PaymentCsv) { $arguments += @('--payment-agreements', $PaymentCsv) }
     return $arguments
@@ -98,6 +104,7 @@ switch ($Step) {
     'Schedule' {
         $runArguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" Run -Environment $Environment -Share `"$Share`""
         if ($PaymentCsv) { $runArguments += " -PaymentCsv `"$PaymentCsv`"" }
+        if ($Formats) { $runArguments += " -Formats `"$Formats`"" }
         $credential = Get-Credential -Message "Account the nightly job runs as. It needs Settl access (as when you run OpsCli) and write access to $Share."
         $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $runArguments -WorkingDirectory $PSScriptRoot
         $trigger = New-ScheduledTaskTrigger -Daily -At $At

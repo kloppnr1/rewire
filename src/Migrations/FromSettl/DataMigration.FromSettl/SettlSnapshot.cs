@@ -120,8 +120,15 @@ public sealed class SettlSnapshotWriter : IAsyncDisposable
 
     internal SettlSnapshotWriter(string directory)
     {
-        if (Directory.Exists(directory) && Directory.EnumerateFileSystemEntries(directory).Any())
-            throw new InvalidOperationException($"snapshot folder {directory} is not empty");
+        if (Directory.Exists(directory))
+        {
+            var entries = Directory.EnumerateFileSystemEntries(directory).Select(Path.GetFileName).ToList();
+            // A read that stopped half-way leaves only the customers file: that is ours to replace.
+            if (entries is [SettlSnapshot.CustomersFile])
+                File.Delete(Path.Combine(directory, SettlSnapshot.CustomersFile));
+            else if (entries.Count > 0)
+                throw new InvalidOperationException($"snapshot folder {directory} is not empty");
+        }
         Directory.CreateDirectory(directory);
         _directory = directory;
         _file = File.Create(Path.Combine(directory, SettlSnapshot.CustomersFile));
@@ -146,6 +153,16 @@ public sealed class SettlSnapshotWriter : IAsyncDisposable
         _completed = true;
         await File.WriteAllTextAsync(Path.Combine(_directory, SettlSnapshot.InfoFile),
             JsonSerializer.Serialize(info with { Customers = Count }, SettlSnapshot.JsonOptions), ct);
+    }
+
+    /// <summary>Removes a snapshot that will not be completed (the read failed), so no half snapshot is left.</summary>
+    public async Task AbandonAsync()
+    {
+        if (_completed) return;
+        await _writer.DisposeAsync();
+        _completed = true;
+        File.Delete(Path.Combine(_directory, SettlSnapshot.CustomersFile));
+        if (!Directory.EnumerateFileSystemEntries(_directory).Any()) Directory.Delete(_directory);
     }
 
     public async ValueTask DisposeAsync()

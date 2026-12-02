@@ -98,4 +98,22 @@ public sealed class FromSettlTests : IDisposable
     [InlineData("2026-07-01", "2026-06-30T22:00:00Z")]
     public void Window_bounds_are_danish_midnight_in_utc(string date, string expected) =>
         Assert.Equal(expected, SettlTimeSeriesReader.DanishMidnightUtc(DateOnly.Parse(date)));
+
+    [Fact]
+    public async Task An_abandoned_snapshot_leaves_nothing_and_a_half_one_is_replaced()
+    {
+        await using (var writer = SettlSnapshot.Create(_dir))
+        {
+            await writer.WriteAsync(new SettlCustomerRead(new JsonObject { ["customerId"] = "a" }));
+            await writer.AbandonAsync();
+        }
+        Assert.False(Directory.Exists(_dir));
+
+        // A run that crashed leaves the customers file alone; the next run may take the folder.
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, SettlSnapshot.CustomersFile), "half");
+        await using (var writer = SettlSnapshot.Create(_dir))
+            await writer.CompleteAsync(new SettlSnapshotInfo());
+        Assert.True(SettlSnapshot.IsComplete(_dir));
+    }
 }

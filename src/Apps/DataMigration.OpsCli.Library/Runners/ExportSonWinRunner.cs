@@ -137,20 +137,33 @@ public sealed class ExportSonWinRunner(Func<SettlActiveCustomerReader> settl, Ac
             var reader = settl();
             var taken = DateTimeOffset.UtcNow;
             await using var snapshot = options.SnapshotDirectory is { } dir ? SettlSnapshot.Create(dir) : null;
-            var summary = await reader.ReadAsync(new SettlReadOptions
+            SettlReadSummary? summary;
+            try
             {
-                CustomerNumbers = options.CustomerNumbers,
-                Limit = options.Limit,
-                Parallelism = options.Parallelism,
-                PaymentAgreements = agreements,
-            }, async (read, token) =>
+                summary = await reader.ReadAsync(new SettlReadOptions
+                {
+                    CustomerNumbers = options.CustomerNumbers,
+                    Limit = options.Limit,
+                    Parallelism = options.Parallelism,
+                    PaymentAgreements = agreements,
+                }, async (read, token) =>
+                {
+                    // Pseudonymise first, so neither the snapshot nor the output holds the real values.
+                    pseudonymiser?.Apply(read.Raw);
+                    if (snapshot != null) await snapshot.WriteAsync(read, token);
+                    await Emit(read, token);
+                }, ct);
+            }
+            catch
             {
-                // Pseudonymise first, so neither the snapshot nor the output holds the real values.
-                pseudonymiser?.Apply(read.Raw);
-                if (snapshot != null) await snapshot.WriteAsync(read, token);
-                await Emit(read, token);
-            }, ct);
-            if (summary == null) return Failed();
+                if (snapshot != null) await snapshot.AbandonAsync();
+                throw;
+            }
+            if (summary == null)
+            {
+                if (snapshot != null) await snapshot.AbandonAsync();
+                return Failed();
+            }
 
             var info = new SettlSnapshotInfo
             {
