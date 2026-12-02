@@ -1,0 +1,4 @@
+customerNumber,payers#,payerId,payerType,primary,automaticallyApproveInvoices,cvr,name,address.street,address.houseNumber,address.postalCode,address.city,address.countryCode,email,invoiceChannel,paymentChannel,ean,meteringPoints,paymentAgreement,regNumber,accountNumber,cpr
+900101,1,900101,Company,true,false,10000001,Testfirma Ærø A/S,Prøvevej,12B,8900,Randers C,DK,faktura@eksempel.invalid,EInvoice,Transfer,5790000000001,571313100000000017,,,,
+900101,2,900101-2,Company,false,true,10000002,,,,,,,,Email,DirectDebit,,571313100000000024,PBS-0001,1234,0001234567,
+900202,1,900202,Person,true,,,,,,,,,,Pdf,Fik,,571313100000000031,,,,0101000000

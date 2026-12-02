@@ -1,0 +1,2 @@
+customerNumber,contracts#,contracts.lines#,start,text,productElement,product,unitPrice,unitPriceCurrency,unitPriceQuantityUnit,coverage,category,profitSplit,volumeFlexibility,lastUpdated
+900101,1,1,2026-01-01,Spot,E_KAM_Spot,E_Spot,0.0450,DKK,KWh,100.0,Spot,0,0.5,2025-11-20

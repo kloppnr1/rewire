@@ -29,6 +29,8 @@ var offlineStateRun = args.Contains("generate-state-from-settl", StringComparer.
     || args.Contains("prepare-aborabat-repair", StringComparer.Ordinal)
     || args.Contains("apply-aborabat-repair", StringComparer.Ordinal)
     || args.Contains("export-active-customers", StringComparer.Ordinal)
+    || args.Contains("export-sonwin", StringComparer.Ordinal)
+    || args.Contains("diff-export", StringComparer.Ordinal)
     || args.Contains("pull-state-sources", StringComparer.Ordinal)
         && (args.Contains("--only=settl", StringComparer.Ordinal)
             || args.SkipWhile(a => a != "--only").Skip(1).FirstOrDefault() == "settl");
@@ -386,6 +388,149 @@ checkShareDeliveryCommand.SetAction(parseResult =>
         TimeSpan.FromHours(parseResult.GetValue(checkShareMaxAgeOption)), parseResult.GetValue(checkShareRunOption));
 });
 rootCommand.Subcommands.Add(checkShareDeliveryCommand);
+
+// === export-sonwin command ===
+var sonWinEnvOption = new Option<string>("--env") { Description = "Settl environment to read (featuretest, production, production-hev, production-vhel)" };
+var sonWinOutputOption = new Option<string?>("--output") { Description = "Output folder (default: sonwin-<env>-<timestamp>)" };
+var sonWinFormatOption = new Option<string[]>("--format")
+{
+    Description = "Formats: jsonl, csv, xlsx (comma separated or repeated; default jsonl)",
+    AllowMultipleArgumentsPerToken = true,
+};
+var sonWinCustomersOption = new Option<string[]>("--customer")
+{
+    Description = "Only these Settl customer numbers (skips the env-wide scan; for testing)",
+    AllowMultipleArgumentsPerToken = true,
+};
+var sonWinLimitOption = new Option<int>("--limit") { Description = "Stop after this many customers (0 = all)" };
+var sonWinParallelOption = new Option<int>("--parallel") { Description = "Customers read concurrently", DefaultValueFactory = _ => 8 };
+var sonWinPseudonymiseOption = new Option<bool>("--pseudonymise") { Description = "Replace CPR, CVR, names, addresses, email, phone and other identifiers with consistent fake values (sample data)" };
+var sonWinPaymentAgreementsOption = new Option<string?>("--payment-agreements") { Description = "Settl 'Payment Agreement' CSV export; attaches each customer's payment agreements" };
+var sonWinSnapshotOption = new Option<string?>("--snapshot") { Description = "Save the Settl read to this (new or empty) folder, for a later replay" };
+var sonWinFromSnapshotOption = new Option<string?>("--from-snapshot") { Description = "Replay: map a saved snapshot instead of reading Settl (no Settl calls)" };
+var sonWinDeliverToOption = new Option<string?>("--deliver-to") { Description = "Share folder to deliver to (<dir>/<env>/<run>/customers.jsonl, delta.jsonl, manifest.json, _READY); the Settl read is saved to <dir>/<env>/snapshots/<run>. With --limit or --customer the run is a trial and goes to <dir>/<env>-trial" };
+var sonWinKeepOption = new Option<int>("--keep") { Description = "With --deliver-to: published runs and snapshots to keep", DefaultValueFactory = _ => 14 };
+
+var exportSonWinCommand = new Command("export-sonwin",
+    "Read-only: active Settl customers in the SonWin customer model (Settl → domain → SonWin), as JSON Lines, CSV or Excel; saves the Settl read as a snapshot, or replays one")
+{
+    sonWinEnvOption, sonWinOutputOption, sonWinFormatOption, sonWinCustomersOption, sonWinLimitOption, sonWinParallelOption,
+    sonWinPseudonymiseOption, sonWinPaymentAgreementsOption, sonWinSnapshotOption, sonWinFromSnapshotOption,
+    sonWinDeliverToOption, sonWinKeepOption,
+};
+
+exportSonWinCommand.SetAction(async (parseResult, cancellationToken) =>
+{
+    try
+    {
+        var runner = new ExportSonWinRunner(() => new DataMigration.FromSettl.SettlActiveCustomerReader(
+            serviceProvider.GetRequiredService<ISettlRawReader>(),
+            serviceProvider.GetRequiredService<ISettlMeteringPointClient>(),
+            serviceProvider.GetRequiredService<ISettlCustomerLinkLookup>(),
+            serviceProvider.GetRequiredService<ISettlCustomerClient>()));
+        var customers = (parseResult.GetValue(sonWinCustomersOption) ?? [])
+            .SelectMany(c => c.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .ToArray();
+        var formats = ExportSonWinRunner.ParseFormats(parseResult.GetValue(sonWinFormatOption) is { Length: > 0 } f ? f : ["jsonl"]);
+        ExportSonWinRunOptions Options(string outputDirectory, string? snapshot) => new()
+        {
+            OutputDirectory = outputDirectory,
+            Formats = formats,
+            SnapshotDirectory = snapshot,
+            FromSnapshot = parseResult.GetValue(sonWinFromSnapshotOption),
+            Environment = settlEnv,
+            CustomerNumbers = customers,
+            Limit = parseResult.GetValue(sonWinLimitOption),
+            Parallelism = parseResult.GetValue(sonWinParallelOption),
+            Pseudonymise = parseResult.GetValue(sonWinPseudonymiseOption),
+            PaymentAgreementsCsv = parseResult.GetValue(sonWinPaymentAgreementsOption),
+        };
+
+        var deliverTo = parseResult.GetValue(sonWinDeliverToOption);
+        if (deliverTo == null)
+        {
+            var output = parseResult.GetValue(sonWinOutputOption) ?? $"sonwin-{settlEnv}-{DateTime.Now:yyyyMMdd-HHmmss}";
+            return (await runner.RunAsync(Options(output, parseResult.GetValue(sonWinSnapshotOption)), cancellationToken)).ExitCode;
+        }
+
+        if (parseResult.GetValue(sonWinOutputOption) != null || parseResult.GetValue(sonWinSnapshotOption) != null
+            || parseResult.GetValue(sonWinFromSnapshotOption) != null)
+        {
+            Console.Error.WriteLine("ERROR: --deliver-to cannot be combined with --output, --snapshot or --from-snapshot");
+            return 1;
+        }
+        var trial = customers.Length > 0 || parseResult.GetValue(sonWinLimitOption) > 0;
+        var environment = trial ? $"{settlEnv}-trial" : settlEnv;
+        var keep = parseResult.GetValue(sonWinKeepOption);
+        var snapshots = Path.Combine(deliverTo, environment, "snapshots");
+        var extras = new System.Text.Json.Nodes.JsonObject();
+        var delivery = new ExportShareDelivery(() => DateTimeOffset.UtcNow, Console.Error.WriteLine);
+        var code = await delivery.RunInFolderAsync(new ExportShareDeliveryOptions
+        {
+            Root = deliverTo,
+            Environment = environment,
+            Trial = trial,
+            Keep = keep,
+            PaymentAgreementsCsv = parseResult.GetValue(sonWinPaymentAgreementsOption),
+            Shape = "customer examples (Customer_405013, Customer_397697)",
+            ManifestExtras = extras,
+        }, async (run, ct) =>
+        {
+            var snapshot = Path.Combine(snapshots, run.Name);
+            var result = await runner.RunAsync(Options(run.Directory, snapshot), ct);
+            foreach (var (key, value) in ExportSonWinRunner.ManifestExtras(result, $"snapshots/{run.Name}"))
+                extras[key] = value?.DeepClone();
+            return result.ExitCode;
+        }, cancellationToken);
+        foreach (var name in DataMigration.FromSettl.SettlSnapshot.Prune(snapshots, keep))
+            Console.Error.WriteLine($"Deleted old snapshot {name}");
+        return code;
+    }
+    catch (Exception ex)
+    {
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.Error.WriteLine($"ERROR: {ex.Message}");
+        Console.ResetColor();
+        return 1;
+    }
+});
+rootCommand.Subcommands.Add(exportSonWinCommand);
+
+// === diff-export command ===
+var diffOldArgument = new Argument<string>("old") { Description = "The old JSON Lines file (e.g. customers.jsonl from the old rules)" };
+var diffNewArgument = new Argument<string>("new") { Description = "The new JSON Lines file" };
+var diffKeyOption = new Option<string[]>("--key")
+{
+    Description = "Field that identifies a record; first one present wins (default customerNumber, customerId)",
+    AllowMultipleArgumentsPerToken = true,
+};
+var diffExamplesOption = new Option<int>("--examples") { Description = "Example keys kept per changed field", DefaultValueFactory = _ => 5 };
+var diffReportOption = new Option<string?>("--report") { Description = "Also write the result as JSON here (keys and counts only, no values)" };
+var diffExportCommand = new Command("diff-export",
+    "Read-only, offline: compare two JSON Lines exports record by record (fields changed, records affected, example keys); exit 0 = identical, 2 = different")
+{
+    diffOldArgument, diffNewArgument, diffKeyOption, diffExamplesOption, diffReportOption,
+};
+diffExportCommand.SetAction(async (parseResult, cancellationToken) =>
+{
+    try
+    {
+        var keys = parseResult.GetValue(diffKeyOption) is { Length: > 0 } k ? k : ["customerNumber", "customerId"];
+        var result = await DataMigration.Output.JsonLinesDiff.CompareAsync(
+            parseResult.GetValue(diffOldArgument)!, parseResult.GetValue(diffNewArgument)!, keys,
+            parseResult.GetValue(diffExamplesOption), cancellationToken);
+        Console.Write(result.Summary());
+        if (parseResult.GetValue(diffReportOption) is { } report)
+            await File.WriteAllTextAsync(report, result.ToJson().ToJsonString(new JsonSerializerOptions { WriteIndented = true }), cancellationToken);
+        return result.Identical ? 0 : 2;
+    }
+    catch (Exception ex) when (ex is IOException or InvalidOperationException or JsonException or UnauthorizedAccessException)
+    {
+        Console.Error.WriteLine($"ERROR: {ex.Message}");
+        return 1;
+    }
+});
+rootCommand.Subcommands.Add(diffExportCommand);
 
 
 // === report-payer-diff command ===

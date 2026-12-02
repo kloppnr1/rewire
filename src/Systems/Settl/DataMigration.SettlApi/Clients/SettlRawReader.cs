@@ -1,11 +1,10 @@
 using System.Text.Json.Nodes;
-using DataMigration.SettlApi.Clients;
 using DataMigration.SettlApi.Configuration;
 using DataMigration.SettlApi.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace DataMigration.OpsCli.Services;
+namespace DataMigration.SettlApi.Clients;
 
 /// <summary>
 /// Read-only Settl transport that returns responses as untyped JSON. Used where the whole Settl

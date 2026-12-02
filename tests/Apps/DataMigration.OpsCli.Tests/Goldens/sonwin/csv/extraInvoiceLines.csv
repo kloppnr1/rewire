@@ -1,0 +1,2 @@
+customerNumber,extraInvoiceLines#,start,end,text,productElement,quantity,unit,price,vat,status,origin
+900101,1,2026-11-01,2026-12-01,Gebyr for rykker,E_Gebyr,1,Piece,100.00,25,Pending,Manual

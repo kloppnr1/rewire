@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Description>Domain model → SonWin customer data model (EWII's exchange format), typed and versioned. Independent of the source system, of file formats and of delivery.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Domain\DataMigration.Domain\DataMigration.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

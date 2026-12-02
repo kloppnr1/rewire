@@ -8,11 +8,11 @@ Organised by system and by migration side. A migration is a pair: a `From<Source
 
 | Folder | What it holds | Projects |
 |--------|---------------|----------|
-| `src/Shared/` | Utilities every project may use | `DataMigration.Core` |
-| `src/Domain/` | The neutral domain model: customer, payer, contract, metering point, time series | `DataMigration.Domain`, `.Domain.Engros`, `.Domain.TimeSeries` |
+| `src/Shared/` | Utilities every project may use | `DataMigration.Core`, `DataMigration.Output` (JSON Lines, CSV, Excel writers, JSON Lines diff, share delivery) |
+| `src/Domain/` | The neutral domain model: customer, payer, contract, metering point, time series; `Supply` is a customer's current supply state (customer, metering points, payers, contracts, price lists) | `DataMigration.Domain`, `.Domain.Engros`, `.Domain.TimeSeries` |
 | `src/Systems/<System>/` | Access to one system, no migration logic | Xellent: `DataMigration.XellentData`, `XellentInvestigationQueries`. Settl: `DataMigration.SettlApi`, `DataMigration.SettlClient` |
-| `src/Migrations/From<Source>/` | Source system → domain model | FromXellent: `DataMigration.Domain.Xellent` |
-| `src/Migrations/To<Target>/` | Domain model → target system | ToSettl: `DataMigration.Migration.Library`, `TimeSeries.Core`, `TimeSeries.Migration` |
+| `src/Migrations/From<Source>/` | Source system → domain model | FromXellent: `DataMigration.Domain.Xellent`. FromSettl: `DataMigration.FromSettl` (reader, snapshot, mapper) |
+| `src/Migrations/To<Target>/` | Domain model → target system | ToSettl: `DataMigration.Migration.Library`, `TimeSeries.Core`, `TimeSeries.Migration`. ToSonWin: `DataMigration.ToSonWin` (typed, versioned SonWin customer model; no formats, no delivery) |
 | `src/Apps/` | The programs and their config | `DataMigration.Migration` (MigrationCli), `DataMigration.OpsCli`, `TimeSeries.Cli`, `profiles/` |
 | `tests/` | Same layout as `src/` | |
 | `docs/` | Guides by area: `xellent/`, `settl/`, `xellent-to-settl/`, `timeseries/`, plus `production-runbook.md` | |
@@ -33,7 +33,7 @@ dotnet build rewire.slnx
 dotnet test rewire.slnx
 ```
 
-Every test project is in `rewire.slnx` and runs on a clean clone: no VPN, no `testsettings.json`, no user-secrets. Unit test projects: `DataMigration.Core.Tests`, `DataMigration.Domain.Tests`, `DataMigration.Domain.Engros.Tests`, `DataMigration.Domain.Xellent.Tests`, `DataMigration.SettlClient.Tests`, `DataMigration.Migration.Tests`, `DataMigration.OpsCli.Tests`, `TimeSeries.Core.Tests`, `TimeSeries.Cli.Tests`.
+Every test project is in `rewire.slnx` and runs on a clean clone: no VPN, no `testsettings.json`, no user-secrets. Unit test projects: `DataMigration.Core.Tests`, `DataMigration.Output.Tests`, `DataMigration.FromSettl.Tests`, `DataMigration.Domain.Tests`, `DataMigration.Domain.Engros.Tests`, `DataMigration.Domain.Xellent.Tests`, `DataMigration.SettlClient.Tests`, `DataMigration.Migration.Tests`, `DataMigration.OpsCli.Tests`, `TimeSeries.Core.Tests`, `TimeSeries.Cli.Tests`.
 
 The two integration test projects, `DataMigration.OpsCli.IntegrationTests` and `TimeSeries.Xellent.IntegrationTests`, run whole flows against fakes: Xellent is SQLite in memory, Settl is an in-memory fake behind the real typed clients. They no longer touch the real Xellent or Settl. Some Settl tests pin what the code assumes about the API; see each project's README.
 

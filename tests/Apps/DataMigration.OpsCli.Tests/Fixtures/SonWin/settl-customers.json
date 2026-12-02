@@ -1,0 +1,346 @@
+[
+  {
+    "customerId": "11111111-0000-0000-0000-000000000001",
+    "customerNumber": "900101",
+    "names": {
+      "customerSegment": "Erhverv",
+      "ownerCustomerNumber": "900002",
+      "electricitySettlementSchedule": "KvartalAC"
+    },
+    "electricitySettlementSchedule": {
+      "Id": "55555555-0000-0000-0000-000000000001",
+      "Name": "KvartalAC",
+      "ExternalName": "Kvartalsvis aconto",
+      "FinalSettlementPeriodType": "Quarterly",
+      "OnAccountPeriodType": "Quarterly"
+    },
+    "customer": {
+      "Id": "11111111-0000-0000-0000-000000000001",
+      "CustomerNumber": "900101",
+      "CustomerType": "Company",
+      "VatIdentificationNumber": "10000001",
+      "CustomerSegmentId": "66666666-0000-0000-0000-000000000001",
+      "Owner": { "Start": "2024-12-31T23:00:00Z", "OwnerId": "11111111-0000-0000-0000-000000000099" },
+      "CreditInfo": { "ManualApprovalRequired": "Yes" },
+      "CrmData": { "CustomerGroupName": "Storkunder" },
+      "Address": {
+        "Phone": "+4500000001",
+        "Cellphone": "+4500000002",
+        "Email": "faktura@eksempel.invalid",
+        "PostalAddress": {
+          "Name1": { "FullName": "Testfirma Ærø A/S" },
+          "Name2": { "FullName": "Att. Økonomi" },
+          "PhysicalAddress": {
+            "StreetName": "Prøvevej",
+            "BuildingNumber": "12B",
+            "BuildingFloor": "2",
+            "RoomIdentification": "tv",
+            "PostalCode": "8900",
+            "City": "Randers C",
+            "CountryCode": "DK",
+            "MunicipalityCode": "0730",
+            "StreetCode": "1234",
+            "AddressIdentifier": { "Identification": "0a3f50a0-0000-0000-0000-000000000001" }
+          }
+        }
+      }
+    },
+    "customerV2": { "CustomerNumber": "900101", "NationalIdentificationNumber": "   " },
+    "ownerCustomer": { "Id": "11111111-0000-0000-0000-000000000099", "CustomerNumber": "900002" },
+    "settlementScheduleAssociations": { "ElectricitySettlementScheduleId": "55555555-0000-0000-0000-000000000001" },
+    "meteringPointLinks": [
+      { "MeteringPointId": "22222222-0000-0000-0000-000000000001", "Start": "2023-12-31T23:00:00Z", "End": "9999-12-31T23:59:58.999Z" },
+      { "MeteringPointId": "22222222-0000-0000-0000-000000000002", "Start": "2024-06-30T22:00:00Z", "End": "9999-12-31T23:59:58.999Z" }
+    ],
+    "payers": [
+      {
+        "payer": {
+          "Id": "33333333-0000-0000-0000-000000000001",
+          "IsPrimaryCustomerPayer": true,
+          "AutomaticallyApproveInvoices": false,
+          "PayerInformation": {
+            "PayerIdentifier": "900101",
+            "PostalAddress": {
+              "Name1": { "FullName": "Testfirma Ærø A/S" },
+              "PhysicalAddress": { "StreetName": "Prøvevej", "BuildingNumber": "12B", "PostalCode": "8900", "City": "Randers C", "CountryCode": "DK" }
+            }
+          },
+          "PayerBilling": {
+            "PayerType": "Company",
+            "OrganizationIdentifier": "10000001",
+            "Email": "faktura@eksempel.invalid",
+            "InvoiceChannel": "EInvoice",
+            "PaymentChannel": "Transfer",
+            "ElectronicNumber": "5790000000001",
+            "RegNumber": "",
+            "AccountNumber": null
+          }
+        },
+        "meteringPointLinks": [
+          { "MeteringPointId": "22222222-0000-0000-0000-000000000001", "Start": "2023-12-31T23:00:00Z", "End": "9999-12-31T23:59:58.999Z" }
+        ]
+      },
+      {
+        "payer": {
+          "Id": "33333333-0000-0000-0000-000000000002",
+          "IsPrimaryCustomerPayer": false,
+          "AutomaticallyApproveInvoices": true,
+          "PayerInformation": { "PayerIdentifier": "900101-2" },
+          "PayerBilling": {
+            "PayerType": "Company",
+            "VatIdentificationNumber": "10000002",
+            "InvoiceChannel": "Email",
+            "PaymentChannel": "DirectDebit",
+            "AgreementIdentifier": "PBS-0001",
+            "RegNumber": "1234",
+            "AccountNumber": "0001234567"
+          }
+        },
+        "meteringPointLinks": [
+          { "MeteringPointId": "22222222-0000-0000-0000-000000000002", "Start": "2024-06-30T22:00:00Z", "End": "9999-12-31T23:59:58.999Z" },
+          { "MeteringPointId": "22222222-0000-0000-0000-000000000077", "Start": "2024-06-30T22:00:00Z", "End": "9999-12-31T23:59:58.999Z" }
+        ]
+      }
+    ],
+    "meteringPoints": [
+      {
+        "meteringPointId": "22222222-0000-0000-0000-000000000001",
+        "names": { "priceArea": "DK1", "gridArea": "131" },
+        "market": {
+          "Identification": { "MeteringPointIdentification": "571313100000000017", "InstallationNumber": "1001" },
+          "InstallationAddress": {
+            "Address": { "StreetName": "Prøvevej", "BuildingNumber": "12B", "PostalCode": "8900", "City": "Randers C", "CountryCode": "DK" }
+          },
+          "Consumer": {
+            "FirstConsumerParty": { "Name": { "FullName": "Testfirma Ærø A/S" }, "VatIdentificationNumber": "10000001" },
+            "SupplyStart": "2023-12-31T23:00:00Z",
+            "ConsumerCategory": "Erhverv",
+            "ElectricalHeating": false
+          },
+          "DeliveryStatus": {
+            "InDelivery": true,
+            "CalculatedDeliveryPeriod": { "Start": "2023-12-31T23:00:00Z", "Stop": "9999-12-31T23:59:59Z", "StartReason": "ChangeOfSupplier" }
+          },
+          "ConnectionInfo": { "ConnectionStatus": "Connected" },
+          "Notes": { "Remark": "Nøgle hos vicevært" },
+          "SettlementMethod": { "SettlementMethod": "FlexSettled" },
+          "MeterCharacteristics": {
+            "MeteringPointType": "Consumption",
+            "MeteringPointSubType": "Physical",
+            "Meters": [ { "MeterIdentifier": "M-0001", "MeterType": "Electronic", "MeterReadingOccurrence": "Quarterly" } ],
+            "EstimatedAnnualVolume": { "Value": 125000.0, "Unit": "KWh" }
+          },
+          "Grid": { "MarketBalanceAreaId": "77777777-0000-0000-0000-000000000001", "MeteringGridAreaId": "77777777-0000-0000-0000-000000000002" }
+        },
+        "consumerNationalIds": {},
+        "deliveryStatuses": { "DeliveryStatuses": [ { "InDelivery": true } ] },
+        "billing": {
+          "MeteringPointIdentification": "571313100000000017",
+          "InstallationNumber": "1001",
+          "BillingConfiguration": { "Currency": "DKK", "JointInvoice": true, "JointInvoiceNumber": "J-100" },
+          "SettlementInfo": { "IgnoreInBilling": false, "ExemptFromVat": false },
+          "Exemptions": [ { "ExemptionType": "ElectricityTax", "ExemptionPercentage": 62.5 } ]
+        },
+        "settlementGroups": [ { "GroupName": "Erhverv kvartal" }, { "GroupName": "" } ],
+        "marketPriceLists": [
+          {
+            "Id": "88888888-0000-0000-0000-000000000001",
+            "PriceIdentification": "40000",
+            "MarketPriceListType": "Subscription",
+            "PriceChargeOwner": { "Identification": "5790000432752", "IdentificationKind": "GLN" },
+            "MeteringPointMarketPriceListAssociation": {
+              "MarketPriceListId": "88888888-0000-0000-0000-000000000001",
+              "ChargeOccurrences": 1,
+              "Start": "2023-12-31T23:00:00Z",
+              "End": "9999-12-31T23:59:58.999Z"
+            },
+            "marketPriceList": { "PriceInformation": { "Name": "Abonnement", "Description": "Abonnement TSO" } }
+          },
+          {
+            "Id": "88888888-0000-0000-0000-000000000002",
+            "PriceIdentification": "T-131",
+            "MarketPriceListType": "Tariff",
+            "PriceChargeOwner": { "Identification": "5790000000131" },
+            "MeteringPointMarketPriceListAssociation": { "Start": "2024-03-31T22:00:00Z", "End": "2027-03-31T22:00:00Z" }
+          }
+        ]
+      },
+      {
+        "meteringPointId": "22222222-0000-0000-0000-000000000002",
+        "names": { "priceArea": "DK1", "gridArea": null },
+        "market": {
+          "Identification": { "MeteringPointIdentification": "571313100000000024" },
+          "Consumer": { "ConsumerCategory": "Erhverv", "ElectricalHeating": true, "SupplyStart": "2024-07-01" },
+          "DeliveryStatus": { "InDelivery": true, "CalculatedDeliveryPeriod": { "Start": "2024-06-30T22:00:00Z" } },
+          "MeterCharacteristics": { "MeteringPointType": "Consumption", "Meters": [] }
+        },
+        "consumerNationalIds": null,
+        "billing": null,
+        "settlementGroups": [],
+        "marketPriceLists": []
+      }
+    ],
+    "contracts": [
+      {
+        "Id": "44444444-0000-0000-0000-000000000001",
+        "ContractName": "E_Erhverv_Spot",
+        "ContractDescription": "Spotpris erhverv",
+        "FinalSettlementInfo": { "SettlementFrequency": "Quarterly" },
+        "OnAccountSettlementInfo": { "SettlementFrequency": "Monthly" },
+        "MeteringPoints": [
+          { "MeteringPointId": "22222222-0000-0000-0000-000000000001", "Start": "2023-12-31T23:00:00Z", "End": "9999-12-31T23:59:58.999Z" },
+          { "MeteringPointId": "22222222-0000-0000-0000-000000000002", "Start": "2027-01-31T23:00:00Z", "End": "9999-12-31T23:59:58.999Z" }
+        ],
+        "contract": {
+          "Id": "44444444-0000-0000-0000-000000000001",
+          "ContractName": "E_Erhverv_Spot",
+          "OrderNumber": "4711",
+          "ContractCategory": "Erhverv",
+          "CountryCode": "DK",
+          "TypeOfContractElements": "Electricity",
+          "CommodityType": "Electricity",
+          "Description": "Spotpris erhverv",
+          "QuantityDistributionType": "Profile",
+          "FinalSettlementInfo": { "SettlementFrequency": "Quarterly", "PaymentTerms": 30, "PaymentTermsOffset": "Days" },
+          "OnAccountSettlementInfo": { "SettlementFrequency": "Monthly", "PaymentTerms": 8, "PaymentTermsOffset": "Days" }
+        },
+        "contractLines": [
+          {
+            "Start": "2025-12-31T23:00:00Z", "End": "9999-12-31T23:59:58.999Z",
+            "Text": "Spot", "ProductElementCode": "E_KAM_Spot", "ProductName": "E_Spot",
+            "UnitPrice": { "Value": 0.0450, "CurrencyUnit": "DKK", "QuantityUnit": "KWh" },
+            "Coverage": 100.0, "Category": "Spot", "ProfitSplit": 0, "VolumeFlexibility": 0.5,
+            "LastUpdated": "2025-11-20T10:15:00Z"
+          }
+        ]
+      },
+      {
+        "Id": "44444444-0000-0000-0000-000000000002",
+        "ContractName": "E_Fast_2027",
+        "ContractDescription": "Fastpris 2027",
+        "MeteringPoints": [
+          { "MeteringPointId": "22222222-0000-0000-0000-000000000002", "Start": "2024-06-30T22:00:00Z", "End": "2027-01-31T23:00:00Z" }
+        ],
+        "contract": null,
+        "contractLines": []
+      }
+    ],
+    "priceLists": {
+      "CustomerPriceListAssociations": [
+        {
+          "PriceListId": "99999999-0000-0000-0000-000000000001",
+          "ProductElementId": "99999999-0000-0000-0000-000000000002",
+          "MarketBalanceAreaId": "77777777-0000-0000-0000-000000000001",
+          "ContractId": "44444444-0000-0000-0000-000000000001",
+          "AssociationPeriod": { "Start": "2022-12-31T23:00:00Z", "End": "9999-12-31T23:59:58.999Z" },
+          "names": { "priceList": "E_KAM_Spot", "productElement": "E_KAM_Tillaeg", "priceArea": "DK1" }
+        },
+        {
+          "PriceListId": "99999999-0000-0000-0000-000000000003",
+          "ContractId": "44444444-0000-0000-0000-0000000000ff",
+          "AssociationPeriod": { "Start": "2026-06-30T22:00:00Z", "End": "2026-12-31T23:00:00Z" },
+          "names": { "priceList": "E_Rabat", "productElement": null, "priceArea": null }
+        }
+      ]
+    },
+    "extraInvoiceLines": [
+      {
+        "Status": "Pending",
+        "Data": {
+          "InvoicePeriod": { "Start": "2026-10-31T23:00:00Z", "End": "2026-11-30T23:00:00Z" },
+          "Text": "Gebyr for rykker",
+          "ProductElementCode": "E_Gebyr",
+          "Quantity": { "Value": 1, "Unit": "Piece" },
+          "Price": { "Value": 100.00 },
+          "VatPercentage": 25,
+          "Origin": "Manual"
+        }
+      }
+    ],
+    "paymentAgreements": [
+      {
+        "MeteringPointIdentification": null,
+        "JointInvoiceNumber": "J-100",
+        "ExternalCustomerNumber": "E100",
+        "PaymentMethod": "PBS",
+        "PaymentAgreementNumber": "B200",
+        "AgreementType": "Joint Invoice Payment Agreement",
+        "LastUpdated": "2026-11-05T08:00:00"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "customerId": "11111111-0000-0000-0000-000000000002",
+    "customerNumber": "900202",
+    "names": { "customerSegment": null, "ownerCustomerNumber": null, "electricitySettlementSchedule": null },
+    "electricitySettlementSchedule": null,
+    "customer": {
+      "Id": "11111111-0000-0000-0000-000000000002",
+      "CustomerNumber": "900202",
+      "CustomerType": "Person",
+      "Address": {
+        "Email": "kunde@eksempel.invalid",
+        "PostalAddress": {
+          "Name1": { "FullName": "Test Testesen" },
+          "PhysicalAddress": { "StreetName": "Åvej", "BuildingNumber": "1", "PostalCode": "8000", "City": "Aarhus C", "CountryCode": "DK" }
+        }
+      }
+    },
+    "customerV2": { "CustomerNumber": "900202", "NationalIdentificationNumber": "0101000000" },
+    "ownerCustomer": null,
+    "settlementScheduleAssociations": null,
+    "meteringPointLinks": [
+      { "MeteringPointId": "22222222-0000-0000-0000-000000000003", "Start": "2025-12-31T23:00:00Z", "End": "9999-12-31T23:59:58.999Z" }
+    ],
+    "payers": [
+      {
+        "payer": {
+          "IsPrimaryCustomerPayer": true,
+          "PayerInformation": { "PayerIdentifier": "900202" },
+          "PayerBilling": { "PayerType": "Person", "NationalIdentificationNumber": "0101000000", "InvoiceChannel": "Pdf", "PaymentChannel": "Fik" }
+        },
+        "meteringPointLinks": [
+          { "MeteringPointId": "22222222-0000-0000-0000-000000000003", "Start": "2025-12-31T23:00:00Z", "End": "9999-12-31T23:59:58.999Z" }
+        ]
+      }
+    ],
+    "meteringPoints": [
+      {
+        "meteringPointId": "22222222-0000-0000-0000-000000000003",
+        "names": { "priceArea": "DK2", "gridArea": "740" },
+        "market": {
+          "Identification": { "MeteringPointIdentification": "571313100000000031" },
+          "Consumer": {
+            "FirstConsumerParty": { "Name": { "FullName": "Test Testesen" } },
+            "SecondConsumerParty": { "Name": { "FullName": "Prøve Testesen" } },
+            "SupplyStart": "2025-12-31T23:00:00Z",
+            "ConsumerCategory": "Privat"
+          },
+          "DeliveryStatus": {
+            "InDelivery": true,
+            "CalculatedDeliveryPeriod": { "Start": "2026-03-28T23:00:00Z", "Stop": "2027-02-27T23:00:00Z", "StartReason": "MoveIn", "StopReason": "MoveOut" }
+          },
+          "MeterCharacteristics": { "EstimatedAnnualVolume": { "Value": 4000, "Unit": "KWh" } }
+        },
+        "consumerNationalIds": {
+          "FirstConsumerPartyNationalIdentificationNumber": "0101000000",
+          "SecondConsumerPartyNationalIdentificationNumber": "0202000000"
+        },
+        "billing": {
+          "MeteringPointIdentification": "571313100000000031",
+          "BillingConfiguration": { "Currency": "DKK", "JointInvoice": false },
+          "SettlementInfo": { "IgnoreInBilling": false, "ExemptFromVat": false },
+          "Exemptions": []
+        },
+        "settlementGroups": [ { "GroupName": "Privat måned" } ],
+        "marketPriceLists": []
+      }
+    ],
+    "contracts": [],
+    "priceLists": null,
+    "extraInvoiceLines": [],
+    "paymentAgreements": [],
+    "errors": []
+  }
+]

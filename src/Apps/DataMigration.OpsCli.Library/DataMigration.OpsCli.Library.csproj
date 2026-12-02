@@ -32,6 +32,9 @@
     <ProjectReference Include="..\..\Systems\Xellent\DataMigration.XellentData\DataMigration.XellentData.csproj" />
     <ProjectReference Include="..\..\Systems\Settl\DataMigration.SettlClient\DataMigration.SettlClient.csproj" />
     <ProjectReference Include="..\..\Systems\Settl\DataMigration.SettlApi\DataMigration.SettlApi.csproj" />
+    <ProjectReference Include="..\..\Migrations\FromSettl\DataMigration.FromSettl\DataMigration.FromSettl.csproj" />
+    <ProjectReference Include="..\..\Migrations\ToSonWin\DataMigration.ToSonWin\DataMigration.ToSonWin.csproj" />
+    <ProjectReference Include="..\..\Shared\DataMigration.Output\DataMigration.Output.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,10 +1,9 @@
-using DataMigration.SettlApi.Clients;
 using DataMigration.SettlApi.Configuration;
 using DataMigration.SettlApi.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace DataMigration.OpsCli.Services;
+namespace DataMigration.SettlApi.Clients;
 
 /// <summary>One Settl customer and the requested metering points linked to it at the date asked for.</summary>
 public sealed class CustomerLinkEntry

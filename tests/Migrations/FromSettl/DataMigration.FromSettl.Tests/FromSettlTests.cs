@@ -1,0 +1,80 @@
+using System.Text.Json.Nodes;
+
+namespace DataMigration.FromSettl.Tests;
+
+public sealed class FromSettlTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"snapshot-{Guid.NewGuid():N}");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true);
+    }
+
+    [Theory]
+    [InlineData("2022-12-31T23:00:00Z", "2023-01-01")]
+    [InlineData("2023-06-30T22:00:00Z", "2023-07-01")]
+    [InlineData("2023-06-30T21:59:59+00:00", "2023-06-30")]
+    [InlineData("2024-07-01", "2024-07-01")]
+    public void Dates_are_danish_calendar_dates_of_the_instant(string settl, string expected) =>
+        Assert.Equal(DateOnly.Parse(expected), SettlJson.DanishDate(JsonValue.Create(settl)));
+
+    [Fact]
+    public void Year_9999_is_an_open_end() =>
+        Assert.Null(SettlJson.DanishOpenEnd(JsonValue.Create("9999-12-31T23:59:58.999Z")));
+
+    [Fact]
+    public void Values_are_read_leniently_and_blank_text_is_no_value()
+    {
+        Assert.True(SettlJson.Bool(JsonValue.Create("true")));
+        Assert.Equal(30, SettlJson.Int(JsonValue.Create("30")));
+        Assert.Equal(100.0m, SettlJson.Decimal(JsonNode.Parse("100.0")));
+        Assert.Equal(100, SettlJson.Decimal(JsonValue.Create(100)));
+        Assert.Null(SettlJson.Str(JsonValue.Create("  ")));
+    }
+
+    [Fact]
+    public void A_customer_that_could_not_be_read_keeps_its_errors_and_its_number()
+    {
+        var customer = SettlCustomerMapper.Map(JsonNode.Parse("""
+            {"customerId":"c-1","customerNumber":"500","errors":[{"section":"customer","error":"HTTP 500"}]}
+            """)!.AsObject());
+
+        Assert.Equal("500", customer.CustomerNumber);
+        var error = Assert.Single(customer.ReadErrors);
+        Assert.Equal("customer", error.Section);
+    }
+
+    [Fact]
+    public async Task A_snapshot_reads_back_what_was_written_and_is_refused_until_complete()
+    {
+        var reads = new[] { """{"customerId":"a","x":"Ærø"}""", """{"customerId":"b"}""" }
+            .Select(l => new SettlCustomerRead(JsonNode.Parse(l)!.AsObject())).ToList();
+        await using (var writer = SettlSnapshot.Create(_dir))
+        {
+            foreach (var read in reads) await writer.WriteAsync(read);
+            Assert.False(SettlSnapshot.IsComplete(_dir));
+            await writer.CompleteAsync(new SettlSnapshotInfo { Environment = "featuretest", ReferenceDate = new DateOnly(2026, 12, 2) });
+        }
+
+        Assert.True(SettlSnapshot.IsComplete(_dir));
+        var info = SettlSnapshot.ReadInfo(_dir);
+        Assert.Equal(2, info.Customers);
+        Assert.Equal(new DateOnly(2026, 12, 2), info.ReferenceDate);
+        var back = new List<string>();
+        await foreach (var read in SettlSnapshot.ReadCustomersAsync(_dir)) back.Add(read.Raw.ToJsonString());
+        Assert.Equal(reads.Select(r => r.Raw.ToJsonString()), back);
+
+        Assert.Throws<InvalidOperationException>(() => SettlSnapshot.Create(_dir));
+    }
+
+    [Fact]
+    public void Prune_keeps_the_newest_snapshots()
+    {
+        foreach (var name in new[] { "2026-12-01T013000Z", "2026-12-02T013000Z", "2026-12-03T013000Z" })
+            Directory.CreateDirectory(Path.Combine(_dir, name));
+
+        Assert.Equal(["2026-12-01T013000Z"], SettlSnapshot.Prune(_dir, 2));
+        Assert.Equal(2, Directory.GetDirectories(_dir).Length);
+    }
+}
