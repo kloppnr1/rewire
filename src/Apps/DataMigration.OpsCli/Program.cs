@@ -2881,6 +2881,62 @@ checkCustomersCommand.SetAction(async (parseResult, cancellationToken) =>
 });
 rootCommand.Subcommands.Add(checkCustomersCommand);
 
+// === report-missing-email command (read-only) ===
+var missingEmailEnvOption = new Option<string>("--env") { Description = "Settl environment to scan (featuretest, production, production-hev, production-vhel)" };
+var missingEmailDataAreaOption = new Option<string?>("--data-area") { Description = "Override Xellent DataAreaId (default: from --env)" };
+var missingEmailOnlyOption = new Option<string>("--only") { Description = "all (default), customers or payers", DefaultValueFactory = _ => "all" };
+var missingEmailOutputOption = new Option<string?>("--output") { Description = "Output Excel workbook (default: timestamped .xlsx in cwd)" };
+
+var missingEmailCommand = new Command("report-missing-email",
+    "Read-only: list every Settl customer and payer with a blank email and say whether its Xellent account has an email (valid, invalid format, none, not in Xellent). Excel with identifiers and yes/no flags only.")
+{
+    missingEmailEnvOption, missingEmailDataAreaOption, missingEmailOnlyOption, missingEmailOutputOption,
+};
+
+missingEmailCommand.SetAction(async (parseResult, cancellationToken) =>
+{
+    try
+    {
+        var only = parseResult.GetValue(missingEmailOnlyOption)?.ToLowerInvariant() ?? "all";
+        if (only is not ("all" or "customers" or "payers"))
+        {
+            Console.Error.WriteLine("ERROR: --only must be all, customers or payers");
+            return 1;
+        }
+
+        var options = new ReportMissingEmailRunOptions
+        {
+            Environment = settlEnv,
+            DataAreaId = parseResult.GetValue(missingEmailDataAreaOption) ?? DataAreaIdForEnv(settlEnv),
+            IncludeCustomers = only != "payers",
+            IncludePayers = only != "customers",
+        };
+
+        var contextOptions = new DbContextOptionsBuilder<XellentDbContext>()
+            .UseXellent(connectionString, o => { o.UseCompatibilityLevel(110); o.CommandTimeout(120); })
+            .Options;
+        var runner = new ReportMissingEmailRunner(
+            () => new XellentDbContext(contextOptions),
+            serviceProvider.GetRequiredService<ISettlCustomerClient>(),
+            serviceProvider.GetRequiredService<ISettlPayerClient>(),
+            Console.Error.WriteLine);
+
+        var outputPath = parseResult.GetValue(missingEmailOutputOption)
+            ?? $"missing-email-{settlEnv}-{DateTime.Now:yyyyMMdd-HHmmss}.xlsx";
+        var exitCode = await runner.RunToFileAsync(options, outputPath, cancellationToken);
+        if (exitCode == 0) Console.Error.WriteLine($"Output written to {outputPath}");
+        return exitCode;
+    }
+    catch (Exception ex)
+    {
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.Error.WriteLine($"ERROR: {ex.Message}");
+        Console.ResetColor();
+        return 1;
+    }
+});
+rootCommand.Subcommands.Add(missingEmailCommand);
+
 // === reconcile command (env-wide) ===
 var reconcileEnvOption = new Option<string>("--env") { Description = "Target environment (featuretest, production, production-hev, production-vhel)" };
 var reconcileOutputOption = new Option<string?>("--output") { Description = "Output CSV file (default: timestamped reconcile-<env>-<n>.csv)" };
