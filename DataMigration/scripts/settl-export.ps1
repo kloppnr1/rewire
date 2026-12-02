@@ -13,8 +13,6 @@
       Schedule    Register the nightly Run as a Windows scheduled task (run as administrator).
       Unschedule  Remove that scheduled task.
 
-    Full guide: DataMigration/docs/settl-export-runbook.md
-
 .EXAMPLE
     .\settl-export.ps1 Trial -Share \\fileserver\sonwin\settl-export
 

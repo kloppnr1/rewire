@@ -12,7 +12,7 @@ namespace DataMigration.OpsCli.IntegrationTests;
 /// (<see cref="ProvisioningFixture"/>): the export must give back what the migration wrote, for
 /// customers linked to an electricity metering point in delivery, and nothing else.
 ///
-/// <para>Basis for the nightly Settl export to SonWin (plans/settl-export-sonwin.md).</para>
+/// <para>Basis for the nightly Settl export to SonWin.</para>
 /// </summary>
 public class ExportActiveCustomersFlowTests : IClassFixture<ProvisioningFixture>
 {

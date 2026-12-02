@@ -28,6 +28,10 @@ CLI smoke: `dotnet run --project DataMigration/src/DataMigration.Migration -- --
 
 `nuget.config` lists nuget.org only.
 
+## What this repo holds
+
+Source code, tests and general how-to docs only. Plans, handoffs, deadlines, project status, production figures and real identifiers do not go here. Project tracking lives outside this public repo.
+
 ## Local settings
 
 This repository is public. The Settl gateway URLs, the Xellent server name and the server names in the docs are placeholders (`settl-*.example.invalid`, `XELLENT-SQL`, `APP-SERVER`, `STAGING-SERVER`). Put the real values in `appsettings.local.json` next to `appsettings.json` (DataMigration.Migration, DataMigration.OpsCli, TimeSeries.Cli). It overrides `appsettings.json` and is git-ignored. Never commit real host names, credentials or Settl's internal API descriptions.

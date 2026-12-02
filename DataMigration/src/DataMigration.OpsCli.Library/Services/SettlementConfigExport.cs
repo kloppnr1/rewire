@@ -24,8 +24,7 @@ namespace DataMigration.OpsCli.Services;
 /// tenant at an address the previous holder was billed for. Every Xellent-derived field on this entry
 /// is therefore cleared when this is false: <c>BillingPlanNum</c> empty, no template, no products.
 /// Reporting them would describe the wrong customer, and the row's schedule and segment would be the
-/// previous holder's (see the Klinik L / Møllevænget case in
-/// <c>plans/settlement-config-settl-native-customers.md</c>).</param>
+/// previous holder's.</param>
 public sealed record SettlementConfigEntry(
     string MeteringPointIdentification,
     string BillingPlanNum,

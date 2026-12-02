@@ -76,7 +76,7 @@ i stedet for to løse lists hvor relationen kun lever i den ene retning.
 
 ## 4. Duplikerede e-faktura-felter på `Contract`, `Payer`, `MeteringPoint` — ✅ LØST i 0.8.0
 
-**Status**: Refaktoreret i 0.8.0 (`plans/einvoice-identity-refactor.md`).
+**Status**: Refaktoreret i 0.8.0.
 
 **Tidligere observation**: `ElectronicNumber`, `OrderIdentifier`, `AgreementIdentifier`,
 `BuyerReferenceIdentifier` stod som 12 løse string-felter (4 felter × 3 entiteter)

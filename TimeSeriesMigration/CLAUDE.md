@@ -15,7 +15,7 @@ Moves metering point time series from Xellent to Settl. The workspace rules in `
 - `--offline` is not a safety net. It only changes where reads come from; posts still go to Settl. Only `--dry-run` stops the writes.
 - Xellent reads and Settl investigations are read-only. No personal data in queries, logs or reports — identifiers, counts and dates only.
 - Xellent and the Settl endpoints need the corporate VPN. On the first failure with "named pipe", "network-related", "netværksstien", "could not open a connection" or "not found or was not accessible": stop, say the VPN is likely down, and wait. Never retry in a loop.
-- Plans live in `plans/`: short bullets, no code. Leave the files already there alone.
+- Plans, handoffs and project status do not belong in this repo; see the root CLAUDE.md.
 - Commits go to `develop`, never `master`. When the user is working in this repo, commit each verified change as soon as its gates are green — one fix per commit; push only when she asks. Expert agents still do not commit.
 
 ## Easy to get wrong

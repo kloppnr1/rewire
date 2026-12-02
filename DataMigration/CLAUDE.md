@@ -60,7 +60,7 @@ never raw account chunks. `export-settlement-config`, `report-meter-info` (via
 Measured ceiling + guard rules: `docs/representative-resolver-scale-limit.md`.
 
 ## Planning
-Plans live in `plans/` at repo root. Keep them concise — bullet points only, no code snippets or lengthy explanations.
+Plans, handoffs and project status do not belong in this repo; see the root CLAUDE.md.
 
 ## Git
 Commit workflow: After a code change is built successfully (or tested/verified), ask to commit immediately. Do not batch multiple fixes into one commit unless I request it.
