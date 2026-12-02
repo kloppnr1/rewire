@@ -46,12 +46,17 @@ param(
     # Time of day for the nightly run (Schedule step).
     [string] $At = '02:15',
 
-    [string] $Exe = (Join-Path $PSScriptRoot 'DataMigration.OpsCli.exe'),
+    # Default: the OpsCli next to this script (set below: Windows PowerShell 5.1 has no
+    # $PSScriptRoot while it reads parameter defaults).
+    [string] $Exe,
 
     [string] $LogDir = 'C:\Services\DataMigration\data\settl-export-logs'
 )
 
 $ErrorActionPreference = 'Stop'
+$ScriptPath = $MyInvocation.MyCommand.Path
+$ScriptDir = Split-Path -Parent $ScriptPath
+if (-not $Exe) { $Exe = Join-Path $ScriptDir 'DataMigration.OpsCli.exe' }
 $TaskName = "Settl export to share ($Environment)"
 
 function Invoke-OpsCli([string[]] $Arguments, [string] $Name) {
@@ -102,11 +107,11 @@ switch ($Step) {
         exit $code
     }
     'Schedule' {
-        $runArguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" Run -Environment $Environment -Share `"$Share`""
+        $runArguments = "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptPath`" Run -Environment $Environment -Share `"$Share`""
         if ($PaymentCsv) { $runArguments += " -PaymentCsv `"$PaymentCsv`"" }
         if ($Formats) { $runArguments += " -Formats `"$Formats`"" }
         $credential = Get-Credential -Message "Account the nightly job runs as. It needs Settl access (as when you run OpsCli) and write access to $Share."
-        $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $runArguments -WorkingDirectory $PSScriptRoot
+        $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $runArguments -WorkingDirectory $ScriptDir
         $trigger = New-ScheduledTaskTrigger -Daily -At $At
         $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 6) -MultipleInstances IgnoreNew
         Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `
