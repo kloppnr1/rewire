@@ -21,7 +21,7 @@ public static class SonWinCustomerModel
     /// derived. Raise it with every change to the output, and record the change with the new version
     /// in the project's rules for the customer export.
     /// </summary>
-    public const int RulesVersion = 1;
+    public const int RulesVersion = 2;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
