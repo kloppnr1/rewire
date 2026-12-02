@@ -1,45 +1,55 @@
 <Solution>
-  <Folder Name="/XellentDomain/">
-    <Project Path="XellentDomain/src/DataMigration.Core/DataMigration.Core.csproj" />
-    <Project Path="XellentDomain/src/DataMigration.Domain/DataMigration.Domain.csproj" />
-    <Project Path="XellentDomain/src/DataMigration.Domain.Engros/DataMigration.Domain.Engros.csproj" />
-    <Project Path="XellentDomain/src/DataMigration.Domain.TimeSeries/DataMigration.Domain.TimeSeries.csproj" />
-    <Project Path="XellentDomain/src/DataMigration.Domain.Xellent/DataMigration.Domain.Xellent.csproj" />
-    <Project Path="XellentDomain/src/DataMigration.XellentData/DataMigration.XellentData.csproj" />
-    <Project Path="XellentDomain/examples/XellentInvestigationQueries/XellentInvestigationQueries.csproj" />
+  <Folder Name="/src/Apps/">
+    <Project Path="src/Apps/DataMigration.Migration/DataMigration.Migration.csproj" />
+    <Project Path="src/Apps/DataMigration.OpsCli.Library/DataMigration.OpsCli.Library.csproj" />
+    <Project Path="src/Apps/DataMigration.OpsCli/DataMigration.OpsCli.csproj" />
+    <Project Path="src/Apps/TimeSeries.Cli/TimeSeries.Cli.csproj" />
   </Folder>
-  <Folder Name="/XellentDomain/Tests/">
-    <Project Path="XellentDomain/src/Tests/DataMigration.Core.Tests/DataMigration.Core.Tests.csproj" />
-    <Project Path="XellentDomain/src/Tests/DataMigration.Domain.Engros.Tests/DataMigration.Domain.Engros.Tests.csproj" />
-    <Project Path="XellentDomain/src/Tests/DataMigration.Domain.Tests/DataMigration.Domain.Tests.csproj" />
-    <Project Path="XellentDomain/src/Tests/DataMigration.Domain.Xellent.Tests/DataMigration.Domain.Xellent.Tests.csproj" />
+  <Folder Name="/src/Domain/">
+    <Project Path="src/Domain/DataMigration.Domain.Engros/DataMigration.Domain.Engros.csproj" />
+    <Project Path="src/Domain/DataMigration.Domain.TimeSeries/DataMigration.Domain.TimeSeries.csproj" />
+    <Project Path="src/Domain/DataMigration.Domain/DataMigration.Domain.csproj" />
   </Folder>
-  <Folder Name="/SettlClient/">
-    <Project Path="SettlClient/src/DataMigration.SettlApi/DataMigration.SettlApi.csproj" />
-    <Project Path="SettlClient/src/DataMigration.SettlClient/DataMigration.SettlClient.csproj" />
+  <Folder Name="/src/Migrations/FromXellent/">
+    <Project Path="src/Migrations/FromXellent/DataMigration.Domain.Xellent/DataMigration.Domain.Xellent.csproj" />
   </Folder>
-  <Folder Name="/SettlClient/Tests/">
-    <Project Path="SettlClient/src/Tests/DataMigration.SettlClient.Tests/DataMigration.SettlClient.Tests.csproj" />
+  <Folder Name="/src/Migrations/ToSettl/">
+    <Project Path="src/Migrations/ToSettl/DataMigration.Migration.Library/DataMigration.Migration.Library.csproj" />
+    <Project Path="src/Migrations/ToSettl/TimeSeries.Core/TimeSeries.Core.csproj" />
+    <Project Path="src/Migrations/ToSettl/TimeSeries.Migration/TimeSeries.Migration.csproj" />
   </Folder>
-  <Folder Name="/DataMigration/">
-    <Project Path="DataMigration/src/DataMigration.Migration.Library/DataMigration.Migration.Library.csproj" />
-    <Project Path="DataMigration/src/DataMigration.Migration/DataMigration.Migration.csproj" />
-    <Project Path="DataMigration/src/DataMigration.OpsCli.Library/DataMigration.OpsCli.Library.csproj" />
-    <Project Path="DataMigration/src/DataMigration.OpsCli/DataMigration.OpsCli.csproj" />
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/DataMigration.Core/DataMigration.Core.csproj" />
   </Folder>
-  <Folder Name="/DataMigration/Tests/">
-    <Project Path="DataMigration/src/Tests/DataMigration.Migration.Tests/DataMigration.Migration.Tests.csproj" />
-    <Project Path="DataMigration/src/Tests/DataMigration.OpsCli.Tests/DataMigration.OpsCli.Tests.csproj" />
-    <Project Path="DataMigration/src/Tests/DataMigration.OpsCli.IntegrationTests/DataMigration.OpsCli.IntegrationTests.csproj" />
+  <Folder Name="/src/Systems/Settl/">
+    <Project Path="src/Systems/Settl/DataMigration.SettlApi/DataMigration.SettlApi.csproj" />
+    <Project Path="src/Systems/Settl/DataMigration.SettlClient/DataMigration.SettlClient.csproj" />
   </Folder>
-  <Folder Name="/TimeSeriesMigration/">
-    <Project Path="TimeSeriesMigration/src/TimeSeries.Core/TimeSeries.Core.csproj" />
-    <Project Path="TimeSeriesMigration/src/TimeSeries.Migration/TimeSeries.Migration.csproj" />
-    <Project Path="TimeSeriesMigration/src/TimeSeries.Cli/TimeSeries.Cli.csproj" />
+  <Folder Name="/src/Systems/Xellent/">
+    <Project Path="src/Systems/Xellent/DataMigration.XellentData/DataMigration.XellentData.csproj" />
+    <Project Path="src/Systems/Xellent/XellentInvestigationQueries/XellentInvestigationQueries.csproj" />
   </Folder>
-  <Folder Name="/TimeSeriesMigration/Tests/">
-    <Project Path="TimeSeriesMigration/src/Tests/TimeSeries.Core.Tests/TimeSeries.Core.Tests.csproj" />
-    <Project Path="TimeSeriesMigration/src/Tests/TimeSeries.Cli.Tests/TimeSeries.Cli.Tests.csproj" />
-    <Project Path="TimeSeriesMigration/src/Tests/TimeSeries.Xellent.IntegrationTests/TimeSeries.Xellent.IntegrationTests.csproj" />
+  <Folder Name="/tests/Apps/">
+    <Project Path="tests/Apps/DataMigration.OpsCli.IntegrationTests/DataMigration.OpsCli.IntegrationTests.csproj" />
+    <Project Path="tests/Apps/DataMigration.OpsCli.Tests/DataMigration.OpsCli.Tests.csproj" />
+    <Project Path="tests/Apps/TimeSeries.Cli.Tests/TimeSeries.Cli.Tests.csproj" />
+    <Project Path="tests/Apps/TimeSeries.Xellent.IntegrationTests/TimeSeries.Xellent.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Domain/">
+    <Project Path="tests/Domain/DataMigration.Domain.Engros.Tests/DataMigration.Domain.Engros.Tests.csproj" />
+    <Project Path="tests/Domain/DataMigration.Domain.Tests/DataMigration.Domain.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Migrations/FromXellent/">
+    <Project Path="tests/Migrations/FromXellent/DataMigration.Domain.Xellent.Tests/DataMigration.Domain.Xellent.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Migrations/ToSettl/">
+    <Project Path="tests/Migrations/ToSettl/DataMigration.Migration.Tests/DataMigration.Migration.Tests.csproj" />
+    <Project Path="tests/Migrations/ToSettl/TimeSeries.Core.Tests/TimeSeries.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Shared/">
+    <Project Path="tests/Shared/DataMigration.Core.Tests/DataMigration.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Systems/Settl/">
+    <Project Path="tests/Systems/Settl/DataMigration.SettlClient.Tests/DataMigration.SettlClient.Tests.csproj" />
   </Folder>
 </Solution>

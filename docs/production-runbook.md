@@ -9,7 +9,7 @@ On a workstation with the VPN connected, from the repository root:
 ```powershell
 git pull
 dotnet test rewire.slnx
-dotnet publish TimeSeriesMigration\src\TimeSeries.Cli -c Release -r win-x64 --self-contained true -o publish\TimeSeriesCli
+dotnet publish src\Apps\TimeSeries.Cli -c Release -r win-x64 --self-contained true -o publish\TimeSeriesCli
 Remove-Item publish\TimeSeriesCli\appsettings.json
 ```
 
@@ -19,7 +19,7 @@ Stop if a test fails. The last line removes the credential-free `appsettings.jso
 
 Copy the contents of `publish\TimeSeriesCli` into `C:\Services\DataMigration\TimeSeriesCli` on the server, overwriting what is there. The server keeps its own `appsettings.json`.
 
-If the change being deployed edits `TimeSeriesMigration\src\TimeSeries.Cli\appsettings.json`, make the same edit by hand in the server's file. Leave the credential values as they are.
+If the change being deployed edits `src\Apps\TimeSeries.Cli\appsettings.json`, make the same edit by hand in the server's file. Leave the credential values as they are.
 
 ## 3. Run on the server
 
@@ -57,7 +57,7 @@ On a workstation with the VPN connected, from the repository root, on the branch
 ```powershell
 git pull
 dotnet test rewire.slnx
-dotnet publish DataMigration\src\DataMigration.OpsCli -c Release -r win-x64 --self-contained true -o publish\OpsCli
+dotnet publish src\Apps\DataMigration.OpsCli -c Release -r win-x64 --self-contained true -o publish\OpsCli
 Remove-Item publish\OpsCli\appsettings.json
 ```
 
@@ -74,7 +74,7 @@ Copy-Item C:\Services\DataMigration\OpsCli C:\Services\DataMigration\OpsCli-prev
 
 Copy the contents of `publish\OpsCli` into `C:\Services\DataMigration\OpsCli`, overwriting what is there. No OpsCli command may be running while you copy, including a scheduled `settl-export.ps1` run.
 
-If the change edits `DataMigration\src\DataMigration.Migration\appsettings.json` (OpsCli uses that file), make the same edit by hand in the server's file. Leave the credential values as they are.
+If the change edits `src\Apps\DataMigration.Migration\appsettings.json` (OpsCli uses that file), make the same edit by hand in the server's file. Leave the credential values as they are.
 
 ### 3. Check
 
@@ -85,4 +85,4 @@ cd C:\Services\DataMigration\OpsCli
 
 It lists the commands. To go back: copy `C:\Services\DataMigration\OpsCli-previous` over `C:\Services\DataMigration\OpsCli`.
 
-MigrationCli (`create`) still deploys only through the `DataMigration` pipeline. See [DataMigration/README.md](../DataMigration/README.md) for the commands.
+MigrationCli (`create`) still deploys only through the `DataMigration` pipeline. See [docs/xellent-to-settl/README.md](xellent-to-settl/README.md) for the commands.

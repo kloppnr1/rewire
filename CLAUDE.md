@@ -1,17 +1,30 @@
 # rewire
 
-Four repos as folders of one .NET 9 solution. The folders reference each other with `ProjectReference`. Nothing is published as a package inside this repo.
+One .NET 9 solution, `rewire.slnx`. Projects reference each other with `ProjectReference`. Nothing is published as a package.
 
-## Folders
+## Layout
 
-| Folder | Was | What it is | Guide |
-|--------|-----|------------|-------|
-| `XellentDomain/` | XellentDomain | Core, Domain and XellentData libraries | [CLAUDE.md](XellentDomain/CLAUDE.md), [start](XellentDomain/docs/ai/start.md) |
-| `SettlClient/` | SettlClient | Typed Settl HTTP client and API contracts | [CLAUDE.md](SettlClient/CLAUDE.md), [start](SettlClient/docs/ai/start.md) |
-| `DataMigration/` | DataMigration | MigrationCli (`create`) and OpsCli | [CLAUDE.md](DataMigration/CLAUDE.md), [start](DataMigration/docs/ai/start.md) |
-| `TimeSeriesMigration/` | TimeSeriesMigration | Time series extract and Settl post | [CLAUDE.md](TimeSeriesMigration/CLAUDE.md), [start](TimeSeriesMigration/docs/ai/start.md) |
+Organised by system and by migration side. A migration is a pair: a `From<Source>` that reads a system into the domain model, and a `To<Target>` that writes the domain model to a system. Neither side knows the other, so a new source or target is one new folder.
 
-Read the folder's own guide before changing it. The folder files still describe NuGet packages, floating refs and per-repo branches. In this repo that is out of date: a change in one folder reaches the others at the next build.
+| Folder | What it holds | Projects |
+|--------|---------------|----------|
+| `src/Shared/` | Utilities every project may use | `DataMigration.Core` |
+| `src/Domain/` | The neutral domain model: customer, payer, contract, metering point, time series | `DataMigration.Domain`, `.Domain.Engros`, `.Domain.TimeSeries` |
+| `src/Systems/<System>/` | Access to one system, no migration logic | Xellent: `DataMigration.XellentData`, `XellentInvestigationQueries`. Settl: `DataMigration.SettlApi`, `DataMigration.SettlClient` |
+| `src/Migrations/From<Source>/` | Source system → domain model | FromXellent: `DataMigration.Domain.Xellent` |
+| `src/Migrations/To<Target>/` | Domain model → target system | ToSettl: `DataMigration.Migration.Library`, `TimeSeries.Core`, `TimeSeries.Migration` |
+| `src/Apps/` | The programs and their config | `DataMigration.Migration` (MigrationCli), `DataMigration.OpsCli`, `TimeSeries.Cli`, `profiles/` |
+| `tests/` | Same layout as `src/` | |
+| `docs/` | Guides by area: `xellent/`, `settl/`, `xellent-to-settl/`, `timeseries/`, plus `production-runbook.md` | |
+| `tools/` | Scripts: `settl-export.ps1` (deployed next to OpsCli), Xellent schema reference generator | |
+
+Rules for the layout:
+
+- `Systems/` and `Domain/` never reference `Migrations/` or `Apps/`. A `From` project never references a `To` project, or the other way round.
+- A target reads only the domain model, never a source's own data. Add what a target needs to the domain model.
+- Not yet split, to be done after the February 2027 migration: `DataMigration.Migration.Library` and `TimeSeries.Migration` still read Xellent themselves; `DataMigration.OpsCli.Library` mixes Xellent → Settl operations with the Settl export. Project and namespace names still start with `DataMigration.` from the old repos.
+
+Read the area guide in `docs/` before changing code in it: [xellent](docs/xellent/CLAUDE.md) ([start](docs/xellent/ai/start.md)), [settl](docs/settl/CLAUDE.md) ([start](docs/settl/ai/start.md)), [xellent-to-settl](docs/xellent-to-settl/CLAUDE.md) ([start](docs/xellent-to-settl/ai/start.md)), [timeseries](docs/timeseries/CLAUDE.md) ([start](docs/timeseries/ai/start.md)). They were written for four separate repos: their NuGet packages, floating refs, per-repo branches, folder paths and solution files are out of date.
 
 ## Build and test
 
@@ -24,7 +37,7 @@ Every test project is in `rewire.slnx` and runs on a clean clone: no VPN, no `te
 
 The two integration test projects, `DataMigration.OpsCli.IntegrationTests` and `TimeSeries.Xellent.IntegrationTests`, run whole flows against fakes: Xellent is SQLite in memory, Settl is an in-memory fake behind the real typed clients. They no longer touch the real Xellent or Settl. Some Settl tests pin what the code assumes about the API; see each project's README.
 
-CLI smoke: `dotnet run --project DataMigration/src/DataMigration.Migration -- --help`, the same for `DataMigration/src/DataMigration.OpsCli`, and `dotnet run --project TimeSeriesMigration/src/TimeSeries.Cli -- post --help --env featuretest` (TimeSeries.Cli loads config before it parses `--help`).
+CLI smoke: `dotnet run --project src/Apps/DataMigration.Migration -- --help`, the same for `src/Apps/DataMigration.OpsCli`, and `dotnet run --project src/Apps/TimeSeries.Cli -- post --help --env featuretest` (TimeSeries.Cli loads config before it parses `--help`).
 
 `nuget.config` lists nuget.org only.
 
