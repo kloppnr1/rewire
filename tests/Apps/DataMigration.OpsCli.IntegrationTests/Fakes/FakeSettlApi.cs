@@ -45,6 +45,12 @@ public sealed class FakeSettlApi : HttpMessageHandler
     public List<(Guid Id, string Code)> GridAreas { get; } = [];
     public List<(HttpMethod Method, string PathAndQuery)> Requests { get; } = [];
 
+    /// <summary>The series listed on a metering point (market v3 timeSeries), as Settl returns them.</summary>
+    public Dictionary<Guid, List<JsonObject>> MeteringPointTimeSeries { get; } = [];
+
+    /// <summary>Points per series (tenant v1 time-series points): Time (UTC), Quantity, Quality.</summary>
+    public Dictionary<Guid, List<JsonObject>> TimeSeriesPoints { get; } = [];
+
     /// <summary>Routes this fake does not know. A test that hits one fails loudly instead of reading an empty answer.</summary>
     public List<string> UnknownRoutes { get; } = [];
 
@@ -107,6 +113,18 @@ public sealed class FakeSettlApi : HttpMessageHandler
             if (rest.Length == 2 && rest[0] == "marketPriceLists" && version == "v2" && method == HttpMethod.Get)
                 return MarketPriceLists.TryGetValue(Guid.Parse(rest[1]), out var priceList) ? Ok(priceList.DeepClone()) : NotFound();
             return (HttpStatusCode.NotFound, null);
+        }
+        if (s.Length == 6 && s[0] == "market" && s[1] == "tenant-api" && s[3] == "time-series" && s[5] == "points" && method == HttpMethod.Get)
+        {
+            if (!TimeSeriesPoints.TryGetValue(Guid.Parse(s[4]), out var all)) return NotFound();
+            var start = DateTimeOffset.Parse(Q(q, "Start")!, System.Globalization.CultureInfo.InvariantCulture);
+            var end = DateTimeOffset.Parse(Q(q, "End")!, System.Globalization.CultureInfo.InvariantCulture);
+            var inWindow = all.Where(p =>
+            {
+                var t = DateTimeOffset.Parse((string)p["Time"]!, System.Globalization.CultureInfo.InvariantCulture);
+                return t >= start && t < end;
+            });
+            return Ok(new JsonObject { ["QuantityUnit"] = "KWh", ["Points"] = new JsonArray([.. inWindow.Select(p => p.DeepClone())]) });
         }
         if (s.Length >= 4 && s[0] == "market" && s[1] == "tenant-api")
         {
@@ -416,6 +434,8 @@ public sealed class FakeSettlApi : HttpMessageHandler
             return NoContent();
         }
         if (r.Length == 2 && r[1] == "deliveryStatuses") return Ok(point.DeliveryStatuses());
+        if (r.Length == 2 && r[1] == "timeSeries" && m == HttpMethod.Get)
+            return Ok(new JsonArray([.. (MeteringPointTimeSeries.TryGetValue(id2, out var series) ? series : []).Select(x => x.DeepClone())]));
         // Documented as a plain array, not the paged wrapper.
         if (r.Length == 2 && r[1] == "marketPriceLists" && m == HttpMethod.Get)
             return Ok(new JsonArray([.. point.MarketPriceLists.Select(x => x.DeepClone())]));

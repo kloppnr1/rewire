@@ -30,6 +30,7 @@ var offlineStateRun = args.Contains("generate-state-from-settl", StringComparer.
     || args.Contains("apply-aborabat-repair", StringComparer.Ordinal)
     || args.Contains("export-active-customers", StringComparer.Ordinal)
     || args.Contains("export-sonwin", StringComparer.Ordinal)
+    || args.Contains("export-sonwin-timeseries", StringComparer.Ordinal)
     || args.Contains("diff-export", StringComparer.Ordinal)
     || args.Contains("pull-state-sources", StringComparer.Ordinal)
         && (args.Contains("--only=settl", StringComparer.Ordinal)
@@ -495,6 +496,55 @@ exportSonWinCommand.SetAction(async (parseResult, cancellationToken) =>
     }
 });
 rootCommand.Subcommands.Add(exportSonWinCommand);
+
+// === export-sonwin-timeseries command ===
+var tsSnapshotOption = new Option<string>("--customer-snapshot") { Description = "Customer snapshot from export-sonwin (--snapshot, or <share>/<env>/snapshots/<run>): whose metering points to read", Required = true };
+var tsEnvOption = new Option<string>("--env") { Description = "Settl environment to read points from; must be the one the snapshot was read from" };
+var tsOutputOption = new Option<string?>("--output") { Description = "Output folder (default: sonwin-consumption-<env>-<timestamp>)" };
+var tsRunDateOption = new Option<DateOnly?>("--run-date") { Description = "Window ends at Danish midnight at the start of this date (default: today)" };
+var tsCustomersOption = new Option<string[]>("--customer") { Description = "Only these customer numbers from the snapshot", AllowMultipleArgumentsPerToken = true };
+var tsLimitOption = new Option<int>("--limit") { Description = "Only the first N customers of the snapshot (0 = all)" };
+var tsParallelOption = new Option<int>("--parallel") { Description = "Metering points read concurrently", DefaultValueFactory = _ => 8 };
+var tsChunkOption = new Option<int>("--chunk-months") { Description = "Months per Settl points request", DefaultValueFactory = _ => 12 };
+var exportSonWinTimeSeriesCommand = new Command("export-sonwin-timeseries",
+    "Read-only (draft rules): measured consumption per metering point of a customer snapshot, as Consumption_<customer>_<mp>.csv plus consumption.jsonl")
+{
+    tsSnapshotOption, tsEnvOption, tsOutputOption, tsRunDateOption, tsCustomersOption, tsLimitOption, tsParallelOption, tsChunkOption,
+};
+exportSonWinTimeSeriesCommand.SetAction(async (parseResult, cancellationToken) =>
+{
+    try
+    {
+        var snapshotDir = parseResult.GetValue(tsSnapshotOption)!;
+        var snapshotEnv = DataMigration.FromSettl.SettlSnapshot.ReadInfo(snapshotDir).Environment;
+        if (snapshotEnv != null && !string.Equals(snapshotEnv, settlEnv, StringComparison.Ordinal))
+        {
+            Console.Error.WriteLine($"ERROR: the snapshot was read from {snapshotEnv}, but --env is {settlEnv}");
+            return 1;
+        }
+        var runner = new ExportSonWinTimeSeriesRunner(() =>
+            new DataMigration.FromSettl.SettlTimeSeriesReader(serviceProvider.GetRequiredService<ISettlRawReader>()));
+        return await runner.RunAsync(new ExportSonWinTimeSeriesRunOptions
+        {
+            CustomerSnapshot = snapshotDir,
+            OutputDirectory = parseResult.GetValue(tsOutputOption) ?? $"sonwin-consumption-{settlEnv}-{DateTime.Now:yyyyMMdd-HHmmss}",
+            RunDate = parseResult.GetValue(tsRunDateOption),
+            CustomerNumbers = (parseResult.GetValue(tsCustomersOption) ?? [])
+                .SelectMany(c => c.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).ToArray(),
+            Limit = parseResult.GetValue(tsLimitOption),
+            Parallelism = parseResult.GetValue(tsParallelOption),
+            ChunkMonths = parseResult.GetValue(tsChunkOption),
+        }, cancellationToken);
+    }
+    catch (Exception ex)
+    {
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.Error.WriteLine($"ERROR: {ex.Message}");
+        Console.ResetColor();
+        return 1;
+    }
+});
+rootCommand.Subcommands.Add(exportSonWinTimeSeriesCommand);
 
 // === diff-export command ===
 var diffOldArgument = new Argument<string>("old") { Description = "The old JSON Lines file (e.g. customers.jsonl from the old rules)" };

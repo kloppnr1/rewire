@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Domain\DataMigration.Domain\DataMigration.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Domain\DataMigration.Domain.TimeSeries\DataMigration.Domain.TimeSeries.csproj" />
     <ProjectReference Include="..\..\..\Systems\Settl\DataMigration.SettlApi\DataMigration.SettlApi.csproj" />
   </ItemGroup>
 

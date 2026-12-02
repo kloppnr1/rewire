@@ -77,4 +77,25 @@ public sealed class FromSettlTests : IDisposable
         Assert.Equal(["2026-12-01T013000Z"], SettlSnapshot.Prune(_dir, 2));
         Assert.Equal(2, Directory.GetDirectories(_dir).Length);
     }
+
+    [Theory]
+    [InlineData(15, "Minute", DataMigration.Domain.TimeSeries.TimeResolution.Quarter)]
+    [InlineData(1, "Hour", DataMigration.Domain.TimeSeries.TimeResolution.Hour)]
+    [InlineData(60, "Minute", DataMigration.Domain.TimeSeries.TimeResolution.Hour)]
+    public void Settl_resolution_maps_to_the_domain(int length, string unit, DataMigration.Domain.TimeSeries.TimeResolution expected) =>
+        Assert.Equal(expected, SettlTimeSeriesReader.Resolution(new JsonObject { ["Length"] = length, ["Unit"] = unit }));
+
+    [Fact]
+    public void Unknown_resolution_and_quality_are_not_guessed()
+    {
+        Assert.Null(SettlTimeSeriesReader.Resolution(new JsonObject { ["Length"] = 5, ["Unit"] = "Minute" }));
+        Assert.Null(SettlTimeSeriesReader.Quality("Revised"));
+        Assert.Equal(DataMigration.Domain.TimeSeries.QualityOfValue.Estimated, SettlTimeSeriesReader.Quality("Estimated"));
+    }
+
+    [Theory]
+    [InlineData("2026-01-01", "2025-12-31T23:00:00Z")]
+    [InlineData("2026-07-01", "2026-06-30T22:00:00Z")]
+    public void Window_bounds_are_danish_midnight_in_utc(string date, string expected) =>
+        Assert.Equal(expected, SettlTimeSeriesReader.DanishMidnightUtc(DateOnly.Parse(date)));
 }

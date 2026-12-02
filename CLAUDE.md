@@ -55,7 +55,7 @@ This repository is public. The Settl gateway URLs, the Xellent server name and t
 
 ## Safety
 
-- **Agents never connect to Verdo infrastructure**: not Settl, not Xellent, not the APIM gateways, not the servers, not any Verdo host, and not even to test whether it is reachable. Anything that needs it, the user runs.
+- **Agents never connect to Verdo infrastructure**: not Settl, not Xellent, not the APIM gateways, not the servers, not any Verdo host, and not even to test whether it is reachable. Anything that needs it, the user runs. One exception: the private project-tracking repository on Azure DevOps that the user's session instructions name, through git only (clone, pull, push).
 - Xellent (`XELLENT-SQL`; prod `AXDB50`, test `AXDB50_TEST`) and Settl hold real customer data. Reading is fine. Never write to Xellent. Never write to Settl production unless the user says so.
 - No personal data in queries, logs, reports or transcripts: identifiers, counts and dates only. No `SELECT *`, no `sqlcmd -i`.
 - Xellent and Settl need the corporate VPN. On the first "named pipe", "network-related" or "could not open a connection" error: stop, say the VPN is likely down, and wait.
