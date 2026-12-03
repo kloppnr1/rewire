@@ -129,4 +129,29 @@ public class SonWinExchangeFileTests
         Assert.Null(Cell(row, "Afregning_BetalingsgebyrFritagelse"));
         Assert.Equal("0", Cell(Row(Customer()), "Afregning_FlyttegebyrFritagelse"));
     }
+
+    /// <summary>The codes file that ships next to the exe loads the way OpsCli loads it, and sorts lines.</summary>
+    [Fact]
+    public void Shipped_product_codes_file_loads_and_classifies()
+    {
+        var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "tools", "sonwin-product-codes.json"));
+        var codes = System.Text.Json.JsonSerializer.Deserialize<SonWinProductCodes>(File.ReadAllText(path),
+            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+
+        Assert.Contains("E_ErhKvt", codes.FixedPrice);
+        Assert.Contains("P_Variabel_Tillæg", codes.SpotAddition);
+        Assert.Contains("E_El_Abonnement", codes.Subscription);
+        Assert.DoesNotContain("P_LadeEje_Abonnement", codes.Subscription);
+
+        var row = Row(Customer(Contract("E Erhverv Kvartal", new(2026, 10, 1), null,
+            new ContractLine { ProductElement = "E_ErhKvt", UnitPrice = 1.20294m, Start = new(2026, 10, 1) },
+            new ContractLine { ProductElement = "E_VE_Mix", UnitPrice = 0.025m, Start = new(2026, 10, 1) },
+            new ContractLine { ProductElement = "E_Handelsomkostning", UnitPrice = 0.01112m, Start = new(2026, 10, 1) },
+            new ContractLine { ProductElement = "E_El_Abonnement", UnitPrice = 10m, Start = new(2026, 10, 1) })), codes);
+        Assert.Equal("1.20294", Cell(row, "Produkt_Fast_Pris"));
+        Assert.Equal("0.025", Cell(row, "Produkt_Tillæg_VE"));
+        Assert.Equal("0.01112", Cell(row, "Produkt_Handelsomkostning"));
+        Assert.Equal("10", Cell(row, "Produkt_Abonnement_Pris"));
+        Assert.Equal("100", Cell(row, "Produkt_Fast_Andel"));
+    }
 }
