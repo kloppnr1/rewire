@@ -116,4 +116,23 @@ public sealed class FromSettlTests : IDisposable
             await writer.CompleteAsync(new SettlSnapshotInfo());
         Assert.True(SettlSnapshot.IsComplete(_dir));
     }
+
+    [Theory]
+    [InlineData("e7e95a93-4acb-41d2-9722-bb7ee375e3bb", null)]
+    [InlineData("E7E95A93-4ACB-41D2-9722-BB7EE375E3BB", null)]
+    [InlineData("11111111-2222-3333-4444-555555555555", "11111111-2222-3333-4444-555555555555")]
+    public void Our_own_balance_supplier_id_is_no_value(string settl, string? expected)
+    {
+        var raw = new JsonObject
+        {
+            ["customer"] = new JsonObject { ["CustomerNumber"] = "1" },
+            ["meteringPoints"] = new JsonArray(new JsonObject
+            {
+                ["meteringPointId"] = "22222222-0000-0000-0000-000000000001",
+                ["market"] = new JsonObject { ["Grid"] = new JsonObject { ["BalanceSupplierId"] = settl } },
+            }),
+        };
+        var customer = SettlCustomerMapper.Map(raw);
+        Assert.Equal(expected, customer.MeteringPoints.Single().BalanceSupplier);
+    }
 }

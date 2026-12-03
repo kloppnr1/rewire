@@ -22,7 +22,7 @@ public static class SonWinCustomerModel
     /// with every change to the output, and record the change with the new version in the project's
     /// rules for the customer export.
     /// </summary>
-    public const int RulesVersion = 3;
+    public const int RulesVersion = 4;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
