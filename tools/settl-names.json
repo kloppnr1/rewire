@@ -1,5 +1,5 @@
 {
-  "_comment": "Names for Settl ids that Settl cannot name on the production gateway (the customer segment and settlement schedule lists answer 404). Look each id up in Settl's web interface. export-sonwin logs the ids still without a name. A name Settl gives always wins, so this table falls out of use once Settl publishes the lists. Deployed next to DataMigration.OpsCli.exe.",
+  "_comment": "Names for Settl ids that Settl cannot name on the production gateway (the customer segment and settlement schedule lists answer 404). Look each id up in Settl's web interface. export-sonwin logs the ids still without a name. A name Settl gives always wins, so this table falls out of use once Settl publishes the lists. A template: copy it next to DataMigration.OpsCli.exe on the server and fill it in there. It is not part of the build, so a deploy never overwrites the server's names. Settl ids stay out of this public repository.",
   "customerSegments": {
   },
   "settlementSchedules": {
