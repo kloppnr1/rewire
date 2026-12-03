@@ -43,44 +43,49 @@ public sealed class OutputTests : IDisposable
     }
 
     [Fact]
-    public void Flattener_puts_lists_of_objects_in_their_own_tables_keyed_back_to_the_record()
+    public void Csv_rows_use_semicolons_quote_when_needed_and_keep_danish_letters()
     {
-        var flattener = new TableFlattener("customers", "customerNumber");
-        flattener.Add(JsonNode.Parse("""
-            {"customerNumber":"1","address":{"city":"Aarhus"},"tags":["a","b"],
-             "mps":[{"id":"x","meters":[{"no":"m1"}]},{"id":"y"}]}
-            """)!.AsObject());
+        var path = Path.Combine(_dir, "rows.csv");
+        using (var writer = new CsvRowWriter(path, ["Nr", "Navn", "Pris"]))
+        {
+            writer.WriteRow(["1", "Ærø; \"A/S\"", "1.25"]);
+            writer.WriteRow(["2", null, ""]);
+        }
 
-        Assert.Equal(["customers", "mps", "mps.meters"], flattener.Tables.Select(t => t.Name));
-        var root = flattener.Tables[0];
-        Assert.Equal(["customerNumber", "address.city", "tags"], root.Columns);
-        Assert.Equal("a; b", (string?)root.Rows[0]["tags"]);
-        var meters = flattener.Tables[2];
-        Assert.Equal(["customerNumber", "mps#", "mps.meters#", "no"], meters.Columns);
-        Assert.Equal(1, (int?)meters.Rows[0]["mps#"]);
+        Assert.Equal("Nr;Navn;Pris\r\n1;\"Ærø; \"\"A/S\"\"\";1.25\r\n2;;\r\n", File.ReadAllText(path));
+        Assert.Equal(0xEF, File.ReadAllBytes(path)[0]);
     }
 
     [Fact]
-    public async Task Csv_quotes_fields_that_need_it_and_keeps_danish_letters()
+    public void Xlsx_rows_keep_identifiers_as_text_and_numbers_as_numbers()
     {
-        var writer = new CsvTableWriter(_dir, "", "customers", "customerNumber");
-        await writer.WriteAsync(JsonNode.Parse("""{"customerNumber":"1","name":"Ærø, \"A/S\""}""")!.AsObject());
-        await writer.CompleteAsync();
+        var path = Path.Combine(_dir, "rows.xlsx");
+        using (var writer = new XlsxRowWriter(path, "Ark", ["Mp", "Pris", "Navn"], new HashSet<string> { "Pris" }))
+        {
+            writer.WriteRow(["571313100000000017", "1.20294", "Prøve"]);
+            writer.WriteRow(["0621", null, "x\u0001y"]);
+            Assert.Equal(2, writer.Rows);
+        }
 
-        var text = File.ReadAllText(Path.Combine(_dir, "customers.csv"));
-        Assert.Equal("customerNumber,name\r\n1,\"Ærø, \"\"A/S\"\"\"\r\n", text);
+        using var doc = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(path, false);
+        var sheet = doc.WorkbookPart!.WorksheetParts.Single().Worksheet;
+        var cells = sheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().ToDictionary(c => c.CellReference!.Value!);
+        Assert.Equal("Ark", doc.WorkbookPart.Workbook.Descendants<DocumentFormat.OpenXml.Spreadsheet.Sheet>().Single().Name!.Value);
+        Assert.Equal("571313100000000017", cells["A2"].InnerText);
+        Assert.Equal(DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString, cells["A2"].DataType!.Value);
+        Assert.Equal(DocumentFormat.OpenXml.Spreadsheet.CellValues.Number, cells["B2"].DataType!.Value);
+        Assert.Equal("1.20294", cells["B2"].InnerText);
+        Assert.Equal("0621", cells["A3"].InnerText);
+        Assert.False(cells.ContainsKey("B3"));
+        Assert.Equal("xy", cells["C3"].InnerText);
     }
 
-    [Fact]
-    public void Sheet_names_fit_excel_and_stay_unique()
-    {
-        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var a = ExcelTableWriter.SheetName("meteringPoints.billing.exemptions", used);
-        var b = ExcelTableWriter.SheetName("meteringPoints.billing.exemptions", used);
-        Assert.True(a.Length <= 31);
-        Assert.True(b.Length <= 31);
-        Assert.NotEqual(a, b);
-    }
+    [Theory]
+    [InlineData(0, "A")]
+    [InlineData(25, "Z")]
+    [InlineData(26, "AA")]
+    [InlineData(107, "DD")]
+    public void Excel_column_letters(int index, string letters) => Assert.Equal(letters, XlsxRowWriter.ColumnLetters(index));
 
     [Fact]
     public async Task Delivery_lists_every_file_the_export_wrote()

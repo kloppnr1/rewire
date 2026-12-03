@@ -16,6 +16,12 @@ public sealed record SupplyMeteringPoint
     public string? Remark { get; init; }
     public string? PriceArea { get; init; }
     public string? GridArea { get; init; }
+
+    /// <summary>The balance supplier as the source identifies it (Settl has no name or GLN for it).</summary>
+    public string? BalanceSupplier { get; init; }
+
+    /// <summary>The net settlement group (e.g. GroupSix); null when the metering point is in none.</summary>
+    public string? NetSettlementGroup { get; init; }
     public string? SettlementMethod { get; init; }
     public string? Type { get; init; }
     public string? SubType { get; init; }

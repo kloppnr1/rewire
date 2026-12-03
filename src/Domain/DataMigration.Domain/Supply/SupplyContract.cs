@@ -28,7 +28,8 @@ public sealed record SettlementTerms
     public string? PaymentTermsOffset { get; init; }
 }
 
-/// <summary>The contract on one metering point from <see cref="From"/> to <see cref="To"/> (null: open).</summary>
+/// <summary>The contract on one metering point from <see cref="From"/> to <see cref="To"/>, the first day
+/// it no longer applies (null: open end).</summary>
 public sealed record ContractMeteringPoint(string Identification, DateOnly? From, DateOnly? To);
 
 public sealed record ContractLine
@@ -102,8 +103,13 @@ public sealed record SupplyPayer
     public string? Cvr { get; init; }
     public string? Name { get; init; }
     public string? SupplementaryName { get; init; }
+    public string? Attention { get; init; }
     public SupplyAddress? Address { get; init; }
     public string? Email { get; init; }
+    public string? Cellphone { get; init; }
+
+    /// <summary>The language of the payer's invoices (da, en, ...).</summary>
+    public string? InvoiceLanguage { get; init; }
     public string? InvoiceChannel { get; init; }
     public string? PaymentChannel { get; init; }
     public string? PaymentAgreement { get; init; }

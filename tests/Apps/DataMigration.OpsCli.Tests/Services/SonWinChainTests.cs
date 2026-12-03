@@ -54,36 +54,23 @@ public class SonWinChainTests
         CsvGoldenAsserter.AssertMatchesGolden(lines, Source("Goldens", "sonwin", "customers.jsonl"));
     }
 
+    /// <summary>The exchange file for the fixture, on a fixed day, with the fixture's spot code as the spot addition.</summary>
     [Fact]
-    public async Task Csv_tables_match_the_golden_files()
+    public void Exchange_file_matches_the_golden_file()
     {
-        var dir = Path.Combine(Path.GetTempPath(), $"sonwin-csv-{Guid.NewGuid():N}");
+        var codes = SonWinProductCodes.Default with { SpotAddition = ["E_KAM_Spot"] };
+        var path = Path.Combine(Path.GetTempPath(), $"exchange-{Guid.NewGuid():N}.csv");
         try
         {
-            var writer = new CsvTableWriter(dir, "", "customers", "customerNumber");
-            foreach (var raw in Fixture())
-                await writer.WriteAsync(SonWinCustomerModel.ToJson(SonWinCustomerModel.Map(new SettlCustomerRead(raw).ToDomain())));
-            await writer.CompleteAsync();
-            // Every table is checked before the first drift is reported, so all proposals land in new/.
-            var drift = new List<Exception>();
-            foreach (var file in writer.Files)
-            {
-                try
-                {
-                    CsvGoldenAsserter.AssertMatchesGolden(File.ReadAllText(file), Source("Goldens", "sonwin", "csv", Path.GetFileName(file)));
-                }
-                catch (Xunit.Sdk.XunitException ex)
-                {
-                    drift.Add(ex);
-                }
-            }
-            if (drift.Count > 0) throw drift[0];
-            var goldens = Directory.GetFiles(Source("Goldens", "sonwin", "csv"), "*.csv").Select(Path.GetFileName).Order();
-            Assert.Equal(goldens, writer.Files.Select(Path.GetFileName).Order());
+            using (var writer = new CsvRowWriter(path, SonWinExchangeFile.Columns))
+                foreach (var raw in Fixture())
+                    foreach (var row in SonWinExchangeFile.Rows(new SettlCustomerRead(raw).ToDomain(), new DateOnly(2026, 12, 3), codes))
+                        writer.WriteRow(row);
+            CsvGoldenAsserter.AssertMatchesGolden(File.ReadAllText(path), Source("Goldens", "sonwin", "Dataudveksling.csv"));
         }
         finally
         {
-            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+            File.Delete(path);
         }
     }
 

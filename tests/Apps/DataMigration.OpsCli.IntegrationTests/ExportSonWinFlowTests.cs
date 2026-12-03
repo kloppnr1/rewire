@@ -60,8 +60,9 @@ public sealed class ExportSonWinFlowTests : IAsyncLifetime
         var liveLines = Path.Combine(_dir, "live", ExportSonWinRunner.JsonLinesFile);
         Assert.Equal(File.ReadAllText(oldPath), File.ReadAllText(liveLines));
         Assert.True(File.Exists(Path.Combine(_dir, "live", ExportSonWinRunner.ExcelFile)));
-        Assert.True(File.Exists(Path.Combine(_dir, "live", "customers.csv")));
-        Assert.True(File.Exists(Path.Combine(_dir, "live", "meteringPoints.csv")));
+        Assert.True(File.Exists(Path.Combine(_dir, "live", ExportSonWinRunner.CsvFile)));
+        var header = File.ReadLines(Path.Combine(_dir, "live", ExportSonWinRunner.CsvFile)).First().TrimStart('\uFEFF');
+        Assert.Equal(string.Join(';', DataMigration.ToSonWin.SonWinExchangeFile.Columns), header);
 
         Assert.True(SettlSnapshot.IsComplete(Path.Combine(_dir, "snapshot")));
         var info = SettlSnapshot.ReadInfo(Path.Combine(_dir, "snapshot"));
@@ -118,7 +119,7 @@ public sealed class ExportSonWinFlowTests : IAsyncLifetime
         Assert.Equal($"snapshots/{ShareDelivery.RunName(now)}", (string?)manifest["snapshot"]);
         var files = manifest["files"]!.AsArray().Select(f => (string)f!["name"]!).ToList();
         Assert.Equal(["customers.jsonl", "delta.jsonl"], files.Take(2));
-        Assert.Contains("meteringPoints.csv", files);
+        Assert.Contains(ExportSonWinRunner.CsvFile, files);
         Assert.True(SettlSnapshot.IsComplete(Path.Combine(snapshots, ShareDelivery.RunName(now))));
 
         Assert.Equal(0, new ShareDeliveryCheck(() => now, _ => { }).Run(root, "featuretest", TimeSpan.FromHours(26)));

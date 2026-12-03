@@ -1,0 +1,10 @@
+{
+  "_comment": "Which Settl codes mean what in EWII's exchange file (Dataudveksling). Contract lines are matched on their product element code, campaigns on the contract name. Fill in the empty lists; a code that is not listed leaves its field empty. Deployed next to DataMigration.OpsCli.exe.",
+  "fixedPrice": [],
+  "spotAddition": [],
+  "ve": [],
+  "tradingCost": [],
+  "subscription": [ "P_El_Abonnement", "P_El_Lade_Abonnement" ],
+  "campaignNames": [ "V AboRabat" ],
+  "campaignNameContains": [ "0kr" ]
+}

@@ -42,6 +42,7 @@ public static class SettlCustomerMapper
             Cvr = Str(customer?["VatIdentificationNumber"]),
             Name = Str(postal?["Name1"]?["FullName"]),
             SupplementaryName = Str(postal?["Name2"]?["FullName"]),
+            Attention = Str(customer?["CrmData"]?["Attention"]) ?? Str(postal?["AttentionOf"]) ?? Str(postal?["Attention"]),
             Phone = Str(address?["Phone"]),
             Cellphone = Str(address?["Cellphone"]),
             Email = Str(address?["Email"]),
@@ -120,6 +121,8 @@ public static class SettlCustomerMapper
             Remark = Str(market?["Notes"]?["Remark"]),
             PriceArea = Str(m?["names"]?["priceArea"]),
             GridArea = Str(m?["names"]?["gridArea"]),
+            BalanceSupplier = Str(market?["Grid"]?["BalanceSupplierId"]),
+            NetSettlementGroup = NetSettlementGroup(market?["NetSettlementGroup"]),
             SettlementMethod = Str(market?["SettlementMethod"]?["SettlementMethod"]),
             Type = Str(characteristics?["MeteringPointType"]),
             SubType = Str(characteristics?["MeteringPointSubType"]),
@@ -181,8 +184,11 @@ public static class SettlCustomerMapper
             Cvr = Str(billing?["VatIdentificationNumber"]) ?? Str(billing?["OrganizationIdentifier"]),
             Name = Str(postal?["Name1"]?["FullName"]),
             SupplementaryName = Str(postal?["Name2"]?["FullName"]),
+            Attention = Str(postal?["AttentionOf"]) ?? Str(postal?["Attention"]),
             Address = Address(postal?["PhysicalAddress"]),
             Email = Str(billing?["Email"]),
+            Cellphone = Str(billing?["Cellphone"]) ?? Str(info?["Cellphone"]),
+            InvoiceLanguage = Str(billing?["InvoiceLanguage"]) ?? Str(info?["InvoiceLanguage"]),
             InvoiceChannel = Str(billing?["InvoiceChannel"]),
             PaymentChannel = Str(billing?["PaymentChannel"]),
             PaymentAgreement = Str(billing?["AgreementIdentifier"]),
@@ -279,12 +285,23 @@ public static class SettlCustomerMapper
         };
     }
 
+    /// <summary>Settl's net settlement group section: the group is its one value besides the period
+    /// fields; a plain string is taken as it is.</summary>
+    private static string? NetSettlementGroup(JsonNode? node) => node switch
+    {
+        JsonValue => Str(node),
+        JsonObject o => o.Where(p => p.Key is not ("Start" or "End" or "MarketUpdate"))
+            .Select(p => Str(p.Value)).FirstOrDefault(v => v != null),
+        _ => null,
+    };
+
     private static SupplyAddress? Address(JsonNode? a) => a == null ? null : new SupplyAddress
     {
         Street = Str(a["StreetName"]),
         HouseNumber = Str(a["BuildingNumber"]),
         Floor = Str(a["BuildingFloor"]),
         Room = Str(a["RoomIdentification"]),
+        CitySubDivision = Str(a["CitySubDivisionName"]),
         PostalCode = Str(a["PostalCode"]),
         City = Str(a["City"]),
         CountryCode = Str(a["CountryCode"]),

@@ -1,3 +1,0 @@
-customerNumber,contracts#,name,orderNumber,category,country,typeOfContractElements,commodityType,description,quantityDistributionType,finalSettlement.frequency,finalSettlement.paymentTerms,finalSettlement.paymentTermsOffset,onAccountSettlement.frequency,onAccountSettlement.paymentTerms,onAccountSettlement.paymentTermsOffset
-900101,1,E_Erhverv_Spot,4711,Erhverv,DK,Electricity,Electricity,Spotpris erhverv,Profile,Quarterly,30,Days,Monthly,8,Days
-900101,2,E_Fast_2027,,,,,,Fastpris 2027,,,,,,,

@@ -395,7 +395,7 @@ var sonWinEnvOption = new Option<string>("--env") { Description = "Settl environ
 var sonWinOutputOption = new Option<string?>("--output") { Description = "Output folder (default: sonwin-<env>-<timestamp>)" };
 var sonWinFormatOption = new Option<string[]>("--format")
 {
-    Description = "Formats: jsonl, csv, xlsx (comma separated or repeated; default jsonl)",
+    Description = "Formats: jsonl (customers.jsonl, always), xlsx and csv (EWII's exchange file Dataudveksling, one row per metering point); default jsonl",
     AllowMultipleArgumentsPerToken = true,
 };
 var sonWinCustomersOption = new Option<string[]>("--customer")
@@ -410,6 +410,8 @@ var sonWinPaymentAgreementsOption = new Option<string?>("--payment-agreements") 
 var sonWinSnapshotOption = new Option<string?>("--snapshot") { Description = "Save the Settl read to this (new or empty) folder, for a later replay" };
 var sonWinFromSnapshotOption = new Option<string?>("--from-snapshot") { Description = "Replay: map a saved snapshot instead of reading Settl (no Settl calls)" };
 var sonWinDeliverToOption = new Option<string?>("--deliver-to") { Description = "Share folder to deliver to (<dir>/<env>/<run>/customers.jsonl, delta.jsonl, manifest.json, _READY); the Settl read is saved to <dir>/<env>/snapshots/<run>. With --limit or --customer the run is a trial and goes to <dir>/<env>-trial" };
+var sonWinProductCodesOption = new Option<string?>("--product-codes") { Description = "Product element codes for the exchange file (default: sonwin-product-codes.json next to the exe)" };
+var sonWinConsumptionOption = new Option<string?>("--consumption") { Description = "consumption.jsonl from export-sonwin-timeseries: fills the Forbrug_ columns of the exchange file" };
 var sonWinKeepOption = new Option<int>("--keep") { Description = "With --deliver-to: published runs and snapshots to keep", DefaultValueFactory = _ => 14 };
 
 var exportSonWinCommand = new Command("export-sonwin",
@@ -417,7 +419,7 @@ var exportSonWinCommand = new Command("export-sonwin",
 {
     sonWinEnvOption, sonWinOutputOption, sonWinFormatOption, sonWinCustomersOption, sonWinLimitOption, sonWinParallelOption,
     sonWinPseudonymiseOption, sonWinPaymentAgreementsOption, sonWinSnapshotOption, sonWinFromSnapshotOption,
-    sonWinDeliverToOption, sonWinKeepOption,
+    sonWinDeliverToOption, sonWinKeepOption, sonWinProductCodesOption, sonWinConsumptionOption,
 };
 
 exportSonWinCommand.SetAction(async (parseResult, cancellationToken) =>
@@ -432,7 +434,18 @@ exportSonWinCommand.SetAction(async (parseResult, cancellationToken) =>
         var customers = (parseResult.GetValue(sonWinCustomersOption) ?? [])
             .SelectMany(c => c.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .ToArray();
-        var formats = ExportSonWinRunner.ParseFormats(parseResult.GetValue(sonWinFormatOption) is { Length: > 0 } f ? f : ["jsonl"]);
+        var formats = ExportSonWinRunner.ParseFormats(parseResult.GetValue(sonWinFormatOption) is { Length: > 0 } f ? ["jsonl", .. f] : ["jsonl"]);
+        var productCodesFile = parseResult.GetValue(sonWinProductCodesOption) ?? Path.Combine(AppContext.BaseDirectory, "sonwin-product-codes.json");
+        var productCodes = DataMigration.ToSonWin.SonWinProductCodes.Default;
+        if (File.Exists(productCodesFile))
+            productCodes = JsonSerializer.Deserialize<DataMigration.ToSonWin.SonWinProductCodes>(File.ReadAllText(productCodesFile),
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip })
+                ?? productCodes;
+        else if (parseResult.GetValue(sonWinProductCodesOption) != null)
+        {
+            Console.Error.WriteLine($"ERROR: product codes file {productCodesFile} not found");
+            return 1;
+        }
         ExportSonWinRunOptions Options(string outputDirectory, string? snapshot) => new()
         {
             OutputDirectory = outputDirectory,
@@ -445,6 +458,8 @@ exportSonWinCommand.SetAction(async (parseResult, cancellationToken) =>
             Parallelism = parseResult.GetValue(sonWinParallelOption),
             Pseudonymise = parseResult.GetValue(sonWinPseudonymiseOption),
             PaymentAgreementsCsv = parseResult.GetValue(sonWinPaymentAgreementsOption),
+            ProductCodes = productCodes,
+            ConsumptionSummary = parseResult.GetValue(sonWinConsumptionOption),
         };
 
         var deliverTo = parseResult.GetValue(sonWinDeliverToOption);

@@ -18,10 +18,11 @@ public static class SonWinCustomerModel
 
     /// <summary>
     /// The version of the rules that produce the model: which customers, which fields and how each is
-    /// derived. Raise it with every change to the output, and record the change with the new version
-    /// in the project's rules for the customer export.
+    /// derived, in customers.jsonl and in the exchange file (<see cref="SonWinExchangeFile"/>). Raise it
+    /// with every change to the output, and record the change with the new version in the project's
+    /// rules for the customer export.
     /// </summary>
-    public const int RulesVersion = 2;
+    public const int RulesVersion = 3;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

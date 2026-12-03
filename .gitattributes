@@ -62,6 +62,6 @@
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
 # CSV goldens are compared byte for byte: the writer ends lines with CRLF.
-tests/**/Goldens/sonwin/csv/*.csv -text
+tests/**/Goldens/sonwin/*.csv -text
 # JSON Lines goldens are compared byte for byte: the writer ends lines with LF.
 tests/**/Goldens/sonwin/*.jsonl text eol=lf

@@ -140,7 +140,7 @@ public static class JsonLinesDiff
     }
 
     private static string? KeyOf(JsonNode? node, IReadOnlyList<string> keyFields) =>
-        keyFields.Select(f => node?[f] is JsonValue v ? TableFlattener.Text(v) : null).FirstOrDefault(k => !string.IsNullOrEmpty(k));
+        keyFields.Select(f => node?[f] is JsonValue v ? Text(v) : null).FirstOrDefault(k => !string.IsNullOrEmpty(k));
 
     /// <summary>Adds to <paramref name="paths"/> every leaf path where the two trees differ.</summary>
     internal static void Compare(JsonNode? a, JsonNode? b, string path, ISet<string> paths)
@@ -178,6 +178,9 @@ public static class JsonLinesDiff
         JsonArray a => a.SelectMany(i => Leaves(i, path + "[]")),
         _ => [path],
     };
+
+    private static string Text(JsonValue value) =>
+        value.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : value.ToJsonString();
 
     private static string Join(string path, string name) => path.Length == 0 ? name : $"{path}.{name}";
 

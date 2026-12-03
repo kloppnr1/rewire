@@ -1,4 +1,0 @@
-customerNumber,meteringPoints#,meteringPoints.contracts#,name,description,onMeteringPointFrom,settlementFrequency,onAccountFrequency,onMeteringPointTo
-900101,1,1,E_Erhverv_Spot,Spotpris erhverv,2024-01-01,Quarterly,Monthly,
-900101,2,1,E_Erhverv_Spot,Spotpris erhverv,2027-02-01,Quarterly,Monthly,
-900101,2,2,E_Fast_2027,Fastpris 2027,2024-07-01,,,2027-02-01

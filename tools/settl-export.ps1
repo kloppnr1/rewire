@@ -40,9 +40,9 @@ param(
     # The 'Payment Agreement' CSV exported from Settl. Optional; when given it must be less than 24 hours old.
     [string] $PaymentCsv,
 
-    # Files in each run besides customers.jsonl (which the delta needs): xlsx and/or csv, comma
-    # separated. Default xlsx: the workbook is part of the delivery to EWII. 'none': JSON Lines only.
-    [string] $Formats = 'xlsx',
+    # EWII's exchange file (Dataudveksling, one row per metering point) in each run, besides
+    # customers.jsonl (which the delta needs): xlsx and/or csv, comma separated. 'none': JSON Lines only.
+    [string] $Formats = 'xlsx,csv',
 
     # Time of day for the nightly run (Schedule step).
     [string] $At = '02:15',

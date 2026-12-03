@@ -20,6 +20,9 @@ public sealed record SupplyCustomer
     public string? Cvr { get; init; }
     public string? Name { get; init; }
     public string? SupplementaryName { get; init; }
+
+    /// <summary>The attention line (Att.) for letters to the customer.</summary>
+    public string? Attention { get; init; }
     public string? Phone { get; init; }
     public string? Cellphone { get; init; }
     public string? Email { get; init; }
@@ -53,6 +56,9 @@ public sealed record SupplyAddress
     public string? HouseNumber { get; init; }
     public string? Floor { get; init; }
     public string? Room { get; init; }
+
+    /// <summary>The supplementary town name (Danish "supplerende bynavn").</summary>
+    public string? CitySubDivision { get; init; }
     public string? PostalCode { get; init; }
     public string? City { get; init; }
     public string? CountryCode { get; init; }
