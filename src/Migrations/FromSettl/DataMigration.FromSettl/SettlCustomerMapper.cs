@@ -15,11 +15,6 @@ namespace DataMigration.FromSettl;
 /// </summary>
 public static class SettlCustomerMapper
 {
-    /// <summary>The balance supplier id Settl has on every metering point we supply (all 59,135 in the
-    /// production read of 2026-12-02). The same on every row, it tells nothing per metering point, so it
-    /// counts as no value (user decision 2026-12-03). Any other supplier id comes through.</summary>
-    public const string OwnBalanceSupplier = "e7e95a93-4acb-41d2-9722-bb7ee375e3bb";
-
     public static SupplyCustomer Map(JsonObject raw)
     {
         var customer = raw["customer"];
@@ -126,9 +121,7 @@ public static class SettlCustomerMapper
             Remark = Str(market?["Notes"]?["Remark"]),
             PriceArea = Str(m?["names"]?["priceArea"]),
             GridArea = Str(m?["names"]?["gridArea"]),
-            BalanceSupplier = Str(market?["Grid"]?["BalanceSupplierId"]) is { } supplier
-                              && !string.Equals(supplier, OwnBalanceSupplier, StringComparison.OrdinalIgnoreCase)
-                ? supplier : null,
+            BalanceSupplier = Str(market?["Grid"]?["BalanceSupplierId"]),
             NetSettlementGroup = NetSettlementGroup(market?["NetSettlementGroup"]),
             SettlementMethod = Str(market?["SettlementMethod"]?["SettlementMethod"]),
             Type = Str(characteristics?["MeteringPointType"]),
