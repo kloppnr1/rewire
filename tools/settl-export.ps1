@@ -40,8 +40,9 @@ param(
     # The 'Payment Agreement' CSV exported from Settl. Optional; when given it must be less than 24 hours old.
     [string] $PaymentCsv,
 
-    # Files in each run besides customers.jsonl: csv and/or xlsx, comma separated. Empty: JSON Lines only.
-    [string] $Formats = '',
+    # Files in each run besides customers.jsonl (which the delta needs): xlsx and/or csv, comma
+    # separated. Default xlsx: the workbook is part of the delivery to EWII. 'none': JSON Lines only.
+    [string] $Formats = 'xlsx',
 
     # Time of day for the nightly run (Schedule step).
     [string] $At = '02:15',
@@ -75,7 +76,8 @@ function Invoke-OpsCli([string[]] $Arguments, [string] $Name) {
 
 function Get-ExportArguments([switch] $Trial) {
     $arguments = @('export-sonwin', '--env', $Environment, '--deliver-to', $Share)
-    $arguments += @('--format', (@('jsonl') + ($Formats -split ',' | Where-Object { $_.Trim() }) -join ','))
+    $extra = if ($Formats -eq 'none') { @() } else { $Formats -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ } }
+    $arguments += @('--format', ((@('jsonl') + $extra) -join ','))
     if ($Trial) { $arguments += @('--limit', '5') }
     if ($PaymentCsv) { $arguments += @('--payment-agreements', $PaymentCsv) }
     return $arguments
@@ -109,7 +111,7 @@ switch ($Step) {
     'Schedule' {
         $runArguments = "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptPath`" Run -Environment $Environment -Share `"$Share`""
         if ($PaymentCsv) { $runArguments += " -PaymentCsv `"$PaymentCsv`"" }
-        if ($Formats) { $runArguments += " -Formats `"$Formats`"" }
+        $runArguments += " -Formats `"$Formats`""
         $credential = Get-Credential -Message "Account the nightly job runs as. It needs Settl access (as when you run OpsCli) and write access to $Share."
         $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $runArguments -WorkingDirectory $ScriptDir
         $trigger = New-ScheduledTaskTrigger -Daily -At $At
