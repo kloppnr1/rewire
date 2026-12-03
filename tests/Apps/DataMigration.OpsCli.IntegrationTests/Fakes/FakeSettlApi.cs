@@ -36,6 +36,8 @@ public sealed class FakeSettlApi : HttpMessageHandler
     /// <summary>Answer 404 on the segment list, as the production gateway does (2026-11-17).</summary>
     public bool CustomerSegmentsNotFound { get; set; }
     public List<JsonObject> SettlementSchedules { get; } = [];
+    /// <summary>Answer 404 on the settlement schedule list, as the production gateway does.</summary>
+    public bool SettlementSchedulesNotFound { get; set; }
     /// <summary>Electricity settlement schedule per customer; a customer without one answers 404.</summary>
     public Dictionary<Guid, Guid> ElectricitySettlementScheduleByCustomer { get; } = [];
     public List<JsonObject> PriceLists { get; } = [];
@@ -88,6 +90,8 @@ public sealed class FakeSettlApi : HttpMessageHandler
                 "api/v3" when rest.Length > 0 && rest[0] == "customers" => CustomerV3(method, rest[1..], body),
                 "api/v1" when rest.Length > 0 && rest[0].Equals("customerSegments", StringComparison.OrdinalIgnoreCase)
                     => CustomerSegmentsNotFound ? (HttpStatusCode.NotFound, null) : Ok(new JsonArray([.. CustomerSegments.Select(c => c.DeepClone())])),
+                "api/v1" when rest.Length == 1 && rest[0] == "settlementSchedules" && method == HttpMethod.Get && SettlementSchedulesNotFound
+                    => (HttpStatusCode.NotFound, """{ "statusCode": 404, "message": "Resource not found" }"""),
                 "api/v1" when rest.Length == 1 && rest[0] == "settlementSchedules" && method == HttpMethod.Get
                     => Ok(new JsonArray([.. SettlementSchedules.Select(x => x.DeepClone())])),
                 "api/v1" when rest.Length == 2 && rest[0] == "settlementScheduleAssociations" && method == HttpMethod.Get

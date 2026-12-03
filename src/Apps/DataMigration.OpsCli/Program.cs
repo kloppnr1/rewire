@@ -411,6 +411,7 @@ var sonWinSnapshotOption = new Option<string?>("--snapshot") { Description = "Sa
 var sonWinFromSnapshotOption = new Option<string?>("--from-snapshot") { Description = "Replay: map a saved snapshot instead of reading Settl (no Settl calls)" };
 var sonWinDeliverToOption = new Option<string?>("--deliver-to") { Description = "Share folder to deliver to (<dir>/<env>/<run>/customers.jsonl, delta.jsonl, manifest.json, _READY); the Settl read is saved to <dir>/<env>/snapshots/<run>. With --limit or --customer the run is a trial and goes to <dir>/<env>-trial" };
 var sonWinProductCodesOption = new Option<string?>("--product-codes") { Description = "Product element codes for the exchange file (default: sonwin-product-codes.json next to the exe)" };
+var sonWinNamesOption = new Option<string?>("--names") { Description = "Names for customer segment and settlement schedule ids Settl cannot name (default: settl-names.json next to the exe)" };
 var sonWinConsumptionOption = new Option<string?>("--consumption") { Description = "consumption.jsonl from export-sonwin-timeseries: fills the Forbrug_ columns of the exchange file" };
 var sonWinKeepOption = new Option<int>("--keep") { Description = "With --deliver-to: published runs and snapshots to keep", DefaultValueFactory = _ => 14 };
 
@@ -419,7 +420,7 @@ var exportSonWinCommand = new Command("export-sonwin",
 {
     sonWinEnvOption, sonWinOutputOption, sonWinFormatOption, sonWinCustomersOption, sonWinLimitOption, sonWinParallelOption,
     sonWinPseudonymiseOption, sonWinPaymentAgreementsOption, sonWinSnapshotOption, sonWinFromSnapshotOption,
-    sonWinDeliverToOption, sonWinKeepOption, sonWinProductCodesOption, sonWinConsumptionOption,
+    sonWinDeliverToOption, sonWinKeepOption, sonWinProductCodesOption, sonWinConsumptionOption, sonWinNamesOption,
 };
 
 exportSonWinCommand.SetAction(async (parseResult, cancellationToken) =>
@@ -446,6 +447,16 @@ exportSonWinCommand.SetAction(async (parseResult, cancellationToken) =>
             Console.Error.WriteLine($"ERROR: product codes file {productCodesFile} not found");
             return 1;
         }
+        var namesFile = parseResult.GetValue(sonWinNamesOption) ?? Path.Combine(AppContext.BaseDirectory, "settl-names.json");
+        var nameTable = DataMigration.FromSettl.SettlNameTable.Empty;
+        if (File.Exists(namesFile))
+            nameTable = JsonSerializer.Deserialize<DataMigration.FromSettl.SettlNameTable>(File.ReadAllText(namesFile),
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? nameTable;
+        else if (parseResult.GetValue(sonWinNamesOption) != null)
+        {
+            Console.Error.WriteLine($"ERROR: names file {namesFile} not found");
+            return 1;
+        }
         ExportSonWinRunOptions Options(string outputDirectory, string? snapshot) => new()
         {
             OutputDirectory = outputDirectory,
@@ -459,6 +470,7 @@ exportSonWinCommand.SetAction(async (parseResult, cancellationToken) =>
             Pseudonymise = parseResult.GetValue(sonWinPseudonymiseOption),
             PaymentAgreementsCsv = parseResult.GetValue(sonWinPaymentAgreementsOption),
             ProductCodes = productCodes,
+            NameTable = nameTable,
             ConsumptionSummary = parseResult.GetValue(sonWinConsumptionOption),
         };
 

@@ -43,6 +43,9 @@ public sealed class ExportSonWinRunOptions
     /// <summary>Which product element codes and contract names mean what in the exchange file.</summary>
     public SonWinProductCodes ProductCodes { get; set; } = SonWinProductCodes.Default;
 
+    /// <summary>Names for customer segment and settlement schedule ids Settl cannot name (settl-names.json).</summary>
+    public SettlNameTable NameTable { get; set; } = SettlNameTable.Empty;
+
     /// <summary><c>consumption.jsonl</c> from <c>export-sonwin-timeseries</c>: fills the Forbrug_ columns.</summary>
     public string? ConsumptionSummary { get; set; }
 }
@@ -107,9 +110,18 @@ public sealed class ExportSonWinRunner(Func<SettlActiveCustomerReader> settl, Ac
         // "Today" for picking the current or next contract: the day of the read (a replay uses the snapshot's).
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTime.UtcNow, Danish));
 
+        // Segment and schedule ids that neither Settl nor the name table could name, with how many
+        // customers carry each: what to look up in Settl and add to settl-names.json.
+        var unnamedSegments = new Dictionary<Guid, int>();
+        var unnamedSchedules = new Dictionary<Guid, int>();
+
         async Task Emit(SettlCustomerRead read, CancellationToken token)
         {
-            var domain = read.ToDomain();
+            var domain = read.ToDomain(options.NameTable);
+            if (domain.Segment == null && SettlCustomerMapper.SegmentId(read.Raw) is { } segmentId && segmentId != Guid.Empty)
+                unnamedSegments[segmentId] = unnamedSegments.GetValueOrDefault(segmentId) + 1;
+            if (domain.SettlementSchedule == null && SettlCustomerMapper.ElectricityScheduleId(read.Raw) is { } scheduleId && scheduleId != Guid.Empty)
+                unnamedSchedules[scheduleId] = unnamedSchedules.GetValueOrDefault(scheduleId) + 1;
             var model = SonWinCustomerModel.Map(domain);
             if (model.Errors.Count > 0) withErrors++;
             await lines.WriteAsync(SonWinCustomerModel.ToJson(model), token);
@@ -207,6 +219,7 @@ public sealed class ExportSonWinRunner(Func<SettlActiveCustomerReader> settl, Ac
                 };
                 if (snapshot != null)
                 {
+                    if (summary.Reference != null) await snapshot.WriteReferenceAsync(summary.Reference, ct);
                     await snapshot.CompleteAsync(info, ct);
                     _log($"Snapshot saved to {snapshot.FolderPath}");
                 }
@@ -228,6 +241,10 @@ public sealed class ExportSonWinRunner(Func<SettlActiveCustomerReader> settl, Ac
             var empty = SonWinExchangeFile.Columns.Where((_, i) => filled[i] == 0).ToList();
             if (rows > 0 && empty.Count > 0) _log($"  always empty: {string.Join(", ", empty)}");
         }
+        foreach (var (label, ids) in new[] { ("customer segment", unnamedSegments), ("settlement schedule", unnamedSchedules) })
+            if (ids.Count > 0)
+                _log($"  {label} id(s) without a name (add to settl-names.json): " +
+                     string.Join(", ", ids.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} ({kv.Value} customer(s))")));
         _log($"Wrote {customers} customer(s) to {options.OutputDirectory} ({withErrors} with read errors; " +
              $"{SonWinCustomerModel.Name} rules version {SonWinCustomerModel.RulesVersion})");
         if (pseudonymiser != null) _log($"Pseudonymised: {pseudonymiser.Replaced} value(s) replaced");

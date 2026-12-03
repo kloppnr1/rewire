@@ -116,4 +116,20 @@ public sealed class FromSettlTests : IDisposable
             await writer.CompleteAsync(new SettlSnapshotInfo());
         Assert.True(SettlSnapshot.IsComplete(_dir));
     }
+
+    [Fact]
+    public void A_name_settl_gives_wins_over_the_name_table()
+    {
+        var segment = System.Guid.NewGuid();
+        var table = new SettlNameTable { CustomerSegments = new Dictionary<string, string> { [segment.ToString().ToUpperInvariant()] = "Fra tabel" } };
+        JsonObject Raw(string? settlName) => new()
+        {
+            ["customer"] = new JsonObject { ["CustomerNumber"] = "1", ["CustomerSegmentId"] = segment.ToString() },
+            ["names"] = new JsonObject { ["customerSegment"] = settlName },
+        };
+
+        Assert.Equal("Fra tabel", SettlCustomerMapper.Map(Raw(null), table).Segment);
+        Assert.Equal("Fra Settl", SettlCustomerMapper.Map(Raw("Fra Settl"), table).Segment);
+        Assert.Null(SettlCustomerMapper.Map(Raw(null)).Segment);
+    }
 }

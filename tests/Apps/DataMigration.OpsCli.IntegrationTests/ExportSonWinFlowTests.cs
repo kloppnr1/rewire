@@ -124,4 +124,58 @@ public sealed class ExportSonWinFlowTests : IAsyncLifetime
 
         Assert.Equal(0, new ShareDeliveryCheck(() => now, _ => { }).Run(root, "featuretest", TimeSpan.FromHours(26)));
     }
+
+    [Fact]
+    public async Task Without_settls_lists_the_name_table_names_segment_and_schedule_and_the_snapshot_keeps_the_reference()
+    {
+        var api = _tenant.Settl.Api;
+        var customerId = api.Customers.Keys.Single();
+        var segment = Guid.NewGuid();
+        var schedule = Guid.NewGuid();
+        api.Customers[customerId]["CustomerSegmentId"] = segment.ToString();
+        api.ElectricitySettlementScheduleByCustomer[customerId] = schedule;
+        api.CustomerSegmentsNotFound = true;
+        api.SettlementSchedulesNotFound = true;
+
+        var log = new List<string>();
+        Task<ExportSonWinResult> Run(string name, SettlNameTable table) => new ExportSonWinRunner(Reader, log.Add).RunAsync(new ExportSonWinRunOptions
+        {
+            OutputDirectory = Path.Combine(_dir, name),
+            SnapshotDirectory = Path.Combine(_dir, name + "-snap"),
+            Formats = SonWinFormats.JsonLines | SonWinFormats.Csv,
+            NameTable = table,
+            Parallelism = 2,
+        });
+
+        // Without a table: empty, and the log names the ids to look up.
+        Assert.Equal(0, (await Run("bare", SettlNameTable.Empty)).ExitCode);
+        Assert.Contains(log, l => l.Contains($"customer segment id(s) without a name") && l.Contains(segment.ToString()));
+        Assert.Contains(log, l => l.Contains($"settlement schedule id(s) without a name") && l.Contains(schedule.ToString()));
+        var reference = SettlSnapshot.ReadReference(Path.Combine(_dir, "bare-snap"))!;
+        Assert.Null(reference["customerSegments"]);
+        Assert.StartsWith("HTTP 404", (string?)reference["errors"]!["customerSegments"]);
+        Assert.NotNull(reference["priceLists"]);
+
+        // With a table: named.
+        var table = new SettlNameTable
+        {
+            CustomerSegments = new Dictionary<string, string> { [segment.ToString()] = "Erhverv" },
+            SettlementSchedules = new Dictionary<string, SettlScheduleName>
+            {
+                [schedule.ToString()] = new() { Name = "KvartalAC", FinalSettlementPeriodType = "Quarterly" },
+            },
+        };
+        Assert.Equal(0, (await Run("named", table)).ExitCode);
+        var line = JsonNode.Parse(File.ReadLines(Path.Combine(_dir, "named", ExportSonWinRunner.JsonLinesFile)).Single())!;
+        Assert.Equal("Erhverv", (string?)line["customerSegment"]);
+        Assert.Equal("KvartalAC", (string?)line["settlementSchedule"]?["name"]);
+        var rows = File.ReadAllLines(Path.Combine(_dir, "named", ExportSonWinRunner.CsvFile));
+        var header = rows[0].TrimStart('\uFEFF').Split(';').ToList();
+        Assert.All(rows.Skip(1), r =>
+        {
+            var cells = r.Split(';');
+            Assert.Equal("Erhverv", cells[header.IndexOf("Kunde_Segment")]);
+            Assert.Equal("Quarterly", cells[header.IndexOf("Mp_Afregningsfrekvens")]);
+        });
+    }
 }

@@ -11,7 +11,7 @@ namespace DataMigration.FromSettl;
 /// resolved. The unit of a snapshot.</summary>
 public sealed record SettlCustomerRead(JsonObject Raw)
 {
-    public SupplyCustomer ToDomain() => SettlCustomerMapper.Map(Raw);
+    public SupplyCustomer ToDomain(SettlNameTable? names = null) => SettlCustomerMapper.Map(Raw, names);
 }
 
 /// <summary>What a snapshot holds and how it was taken. Written last, so a snapshot without it is incomplete.</summary>
@@ -47,6 +47,9 @@ public static class SettlSnapshot
 {
     public const string CustomersFile = "settl-customers.jsonl.gz";
     public const string InfoFile = "snapshot.json";
+
+    /// <summary>Settl's reference lists as read with the customers (optional; older snapshots lack it).</summary>
+    public const string ReferenceFile = "settl-reference.json";
 
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -91,6 +94,12 @@ public static class SettlSnapshot
 
     public static SettlSnapshotWriter Create(string directory) => new(directory);
 
+    /// <summary>The reference lists saved with the snapshot, or null when it has none.</summary>
+    public static System.Text.Json.Nodes.JsonObject? ReadReference(string directory) =>
+        File.Exists(Path.Combine(directory, ReferenceFile))
+            ? JsonNode.Parse(File.ReadAllText(Path.Combine(directory, ReferenceFile))) as JsonObject
+            : null;
+
     /// <summary>Keeps the <paramref name="keep"/> newest snapshot folders under <paramref name="parent"/>
     /// (by name, so name them by time) and deletes the rest. Returns the names deleted.</summary>
     public static IReadOnlyList<string> Prune(string parent, int keep)
@@ -124,8 +133,9 @@ public sealed class SettlSnapshotWriter : IAsyncDisposable
         {
             var entries = Directory.EnumerateFileSystemEntries(directory).Select(Path.GetFileName).ToList();
             // A read that stopped half-way leaves only the customers file: that is ours to replace.
-            if (entries is [SettlSnapshot.CustomersFile])
-                File.Delete(Path.Combine(directory, SettlSnapshot.CustomersFile));
+            if (entries.Count > 0 && !entries.Contains(SettlSnapshot.InfoFile)
+                && entries.All(e => e is SettlSnapshot.CustomersFile or SettlSnapshot.ReferenceFile))
+                foreach (var e in entries) File.Delete(Path.Combine(directory, e!));
             else if (entries.Count > 0)
                 throw new InvalidOperationException($"snapshot folder {directory} is not empty");
         }
@@ -146,6 +156,10 @@ public sealed class SettlSnapshotWriter : IAsyncDisposable
         Count++;
     }
 
+    /// <summary>Saves Settl's reference lists next to the customers. Call before <see cref="CompleteAsync"/>.</summary>
+    public Task WriteReferenceAsync(JsonObject reference, CancellationToken ct = default) =>
+        File.WriteAllTextAsync(Path.Combine(_directory, SettlSnapshot.ReferenceFile), reference.ToJsonString(LineOptions), ct);
+
     public async Task CompleteAsync(SettlSnapshotInfo info, CancellationToken ct = default)
     {
         await _writer.FlushAsync(ct);
@@ -162,6 +176,7 @@ public sealed class SettlSnapshotWriter : IAsyncDisposable
         await _writer.DisposeAsync();
         _completed = true;
         File.Delete(Path.Combine(_directory, SettlSnapshot.CustomersFile));
+        File.Delete(Path.Combine(_directory, SettlSnapshot.ReferenceFile));
         if (!Directory.EnumerateFileSystemEntries(_directory).Any()) Directory.Delete(_directory);
     }
 

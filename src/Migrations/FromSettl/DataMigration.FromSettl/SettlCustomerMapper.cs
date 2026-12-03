@@ -15,8 +15,9 @@ namespace DataMigration.FromSettl;
 /// </summary>
 public static class SettlCustomerMapper
 {
-    public static SupplyCustomer Map(JsonObject raw)
+    public static SupplyCustomer Map(JsonObject raw, SettlNameTable? names = null)
     {
+        names ??= SettlNameTable.Empty;
         var customer = raw["customer"];
         var customerV2 = raw["customerV2"];
         var address = customer?["Address"];
@@ -47,7 +48,7 @@ public static class SettlCustomerMapper
             Cellphone = Str(address?["Cellphone"]),
             Email = Str(address?["Email"]),
             CustomerGroup = Str(customer?["CrmData"]?["CustomerGroupName"]),
-            Segment = Str(raw["names"]?["customerSegment"]),
+            Segment = Str(raw["names"]?["customerSegment"]) ?? names.Segment(Guid(customer?["CustomerSegmentId"])),
             OwnerCustomerNumber = Str(raw["names"]?["ownerCustomerNumber"]),
             SettlementSchedule = raw["electricitySettlementSchedule"] is JsonObject schedule
                 ? new SettlementSchedule
@@ -57,7 +58,15 @@ public static class SettlCustomerMapper
                     FinalSettlementPeriodType = Str(schedule["FinalSettlementPeriodType"]),
                     OnAccountPeriodType = Str(schedule["OnAccountPeriodType"]),
                 }
-                : null,
+                : names.Schedule(ElectricityScheduleId(raw)) is { } named
+                    ? new SettlementSchedule
+                    {
+                        Name = named.Name,
+                        ExternalName = named.ExternalName,
+                        FinalSettlementPeriodType = named.FinalSettlementPeriodType,
+                        OnAccountPeriodType = named.OnAccountPeriodType,
+                    }
+                    : null,
             ManualApprovalRequired = Str(customer?["CreditInfo"]?["ManualApprovalRequired"]),
             Address = Address(postal?["PhysicalAddress"]),
             MeteringPoints = [.. meteringPoints.Select(MeteringPoint)],
@@ -78,6 +87,12 @@ public static class SettlCustomerMapper
             ReadErrors = [.. Items(raw["errors"]).Select(e => new SourceReadError(Str(e?["section"]) ?? "?", Str(e?["error"]) ?? ""))],
         };
     }
+
+    /// <summary>The customer's segment id, as Settl has it on the customer.</summary>
+    public static Guid? SegmentId(JsonObject raw) => Guid(raw["customer"]?["CustomerSegmentId"]);
+
+    /// <summary>The customer's electricity settlement schedule id, from its schedule associations.</summary>
+    public static Guid? ElectricityScheduleId(JsonObject raw) => Guid(raw["settlementScheduleAssociations"]?["ElectricitySettlementScheduleId"]);
 
     private static string? Identification(JsonNode? m) =>
         Str(m?["billing"]?["MeteringPointIdentification"]) ?? Str(m?["market"]?["Identification"]?["MeteringPointIdentification"]);

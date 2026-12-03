@@ -29,6 +29,7 @@
     <None Include="..\..\..\tools\settl-export.ps1" Link="settl-export.ps1" CopyToOutputDirectory="PreserveNewest" />
     <!-- Product element codes for EWII's exchange file; edited on the server, so never overwrite a newer one. -->
     <None Include="..\..\..\tools\sonwin-product-codes.json" Link="sonwin-product-codes.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\tools\settl-names.json" Link="settl-names.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

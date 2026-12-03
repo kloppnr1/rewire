@@ -37,7 +37,13 @@ public sealed record SettlReadSummary(
     DateOnly ReferenceDate,
     int Customers,
     int CustomersWithReadErrors,
-    IReadOnlyDictionary<string, int> ReadErrorsBySection);
+    IReadOnlyDictionary<string, int> ReadErrorsBySection)
+{
+    /// <summary>Settl's reference lists as read for this run (price lists, product elements, segments,
+    /// settlement schedules, price and grid areas), whole; a list Settl did not answer is null, with
+    /// its error under <c>errors</c>. Saved with the snapshot.</summary>
+    public JsonObject? Reference { get; init; }
+}
 
 /// <summary>
 /// Reads every active Settl customer, one <see cref="SettlCustomerRead"/> at a time. Read-only: GET,
@@ -72,6 +78,7 @@ public sealed class SettlActiveCustomerReader
     private readonly ISettlCustomerClient _customerClient;
     private readonly Action<string> _log;
     private ReferenceNames _names = ReferenceNames.Empty;
+    private JsonObject? _reference;
 
     // Market price lists are shared by many metering points (grid tariffs, TSO subscriptions), so each
     // is read once per run.
@@ -189,7 +196,7 @@ public sealed class SettlActiveCustomerReader
             });
 
         return new SettlReadSummary(SelectionText(options), referenceDate, done, withErrors,
-            new SortedDictionary<string, int>(errorsBySection, StringComparer.Ordinal));
+            new SortedDictionary<string, int>(errorsBySection, StringComparer.Ordinal)) { Reference = _reference };
     }
 
     // "mp <guid> market" and "payer <guid>" collapse to one kind, so the summary stays short.
@@ -452,7 +459,7 @@ public sealed class SettlActiveCustomerReader
         var (segments, e3) = await _reader.GetAsync($"{billing}/api/v1/customerSegments", ct);
         if (e3 != null)
         {
-            _log($"WARNING: customer segment names not read, customerSegment is left empty: {e3}");
+            _log($"WARNING: customer segment names not read from Settl (a name table may fill them in): {e3}");
             segments = null;
         }
         // The customer's settlement schedule (billing frequency) is named from this list. Like the
@@ -460,7 +467,7 @@ public sealed class SettlActiveCustomerReader
         var (schedules, e7) = await _reader.GetAsync($"{billing}/api/v1/settlementSchedules", ct);
         if (e7 != null)
         {
-            _log($"WARNING: settlement schedules not read, electricitySettlementSchedule is left empty: {e7}");
+            _log($"WARNING: settlement schedules not read from Settl (a name table may fill them in): {e7}");
             schedules = null;
         }
         var (areas, e4) = await _reader.GetAllItemsAsync($"{tenant}/v1/market-balance-areas", 100, ct);
@@ -470,13 +477,31 @@ public sealed class SettlActiveCustomerReader
 
         // The grid area list carries only ids; the code is on each area's own record.
         var grid = new Dictionary<Guid, string>();
+        var gridDetails = new JsonArray();
         foreach (var item in gridList)
         {
             if (!Guid.TryParse(item?["Id"]?.GetValue<string>(), out var id)) continue;
             var (detail, e6) = await _reader.GetAsync($"{tenant}/v1/metering-grid-areas/{id}", ct);
             if (e6 != null) return (null, $"grid area {id}: {e6}");
             if (detail?["MeteringGridAreaIdentification"]?.GetValue<string>() is { } code) grid[id] = code;
+            gridDetails.Add(detail?.DeepClone());
         }
+
+        // Kept whole for the snapshot, so later rules can use fields the names above leave out.
+        _reference = new JsonObject
+        {
+            ["priceLists"] = priceLists.DeepClone(),
+            ["productElements"] = elements.DeepClone(),
+            ["customerSegments"] = segments?.DeepClone(),
+            ["settlementSchedules"] = schedules?.DeepClone(),
+            ["marketBalanceAreas"] = areas.DeepClone(),
+            ["meteringGridAreas"] = gridDetails,
+            ["errors"] = new JsonObject
+            {
+                ["customerSegments"] = e3,
+                ["settlementSchedules"] = e7,
+            },
+        };
 
         return (new ReferenceNames(
             PriceAreas: ByIdOf(areas, "Name"),
@@ -649,15 +674,13 @@ public sealed class SettlActiveCustomerReader
                 ["priceArea"] = _names.Name(_names.PriceAreas, a["MarketBalanceAreaId"]),
             };
         }
-        // The customer's settlement schedule per commodity. 404 means the customer has none.
-        JsonNode? scheduleAssociations = null;
-        if (_names.SettlementSchedules != null)
-        {
-            var (node, error) = await _reader.GetAsync($"{billing}/api/v1/settlementScheduleAssociations/{customerId}", ct);
-            if (error != null && !error.StartsWith("HTTP 404", StringComparison.Ordinal))
-                errors.Add(new JsonObject { ["section"] = "settlementScheduleAssociations", ["error"] = error });
-            scheduleAssociations = node;
-        }
+        // The customer's settlement schedule per commodity, read even when the schedule list is
+        // missing: the id is kept, and a name table can name it (FromSettl's SettlNameTable).
+        // 404 means the customer has none, or the gateway does not offer the route.
+        var (scheduleNode, scheduleError) = await _reader.GetAsync($"{billing}/api/v1/settlementScheduleAssociations/{customerId}", ct);
+        if (scheduleError != null && !scheduleError.StartsWith("HTTP 404", StringComparison.Ordinal))
+            errors.Add(new JsonObject { ["section"] = "settlementScheduleAssociations", ["error"] = scheduleError });
+        var scheduleAssociations = scheduleNode;
 
         JsonObject? electricitySchedule = null;
         if (_names.SettlementSchedules != null

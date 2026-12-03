@@ -154,4 +154,15 @@ public class SonWinExchangeFileTests
         Assert.Equal("10", Cell(row, "Produkt_Abonnement_Pris"));
         Assert.Equal("100", Cell(row, "Produkt_Fast_Andel"));
     }
+
+    [Fact]
+    public void Shipped_names_file_loads()
+    {
+        var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "tools", "settl-names.json"));
+        var table = System.Text.Json.JsonSerializer.Deserialize<DataMigration.FromSettl.SettlNameTable>(File.ReadAllText(path),
+            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        Assert.NotNull(table);
+        Assert.NotNull(table.CustomerSegments);
+        Assert.NotNull(table.SettlementSchedules);
+    }
 }
