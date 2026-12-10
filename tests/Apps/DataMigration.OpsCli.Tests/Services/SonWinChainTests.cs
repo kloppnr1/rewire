@@ -9,7 +9,7 @@ namespace DataMigration.OpsCli.Tests.Services;
 /// <summary>
 /// The new chain (FromSettl → domain → ToSonWin) on a synthetic Settl read: it must give the same
 /// lines as <c>export-active-customers</c>' projection, byte for byte, and its output is locked
-/// against golden files (JSON Lines and the CSV tables).
+/// against a golden JSON Lines file.
 /// </summary>
 public class SonWinChainTests
 {
@@ -27,9 +27,14 @@ public class SonWinChainTests
     /// Where the chain deliberately differs from the old projection. The old projection looks up a
     /// payer's metering point identification in billing only; without a billing record the point is
     /// dropped from the payer. The chain falls back to the market identification, as the metering
-    /// point itself does.
+    /// point itself does. Each contract also lists its metering points with their periods (rules
+    /// version 7), so a reader of the chain's lines can tie a metering point to the right contract's lines.
     /// </summary>
-    private static readonly string[] KnownFixes = ["payers[].meteringPoints[]"];
+    private static readonly string[] KnownFixes =
+    [
+        "contracts[].meteringPoints[].from", "contracts[].meteringPoints[].meteringPointId",
+        "contracts[].meteringPoints[].to", "payers[].meteringPoints[]",
+    ];
 
     [Fact]
     public void Chain_gives_the_same_lines_as_the_old_projection_except_known_fixes()
@@ -54,24 +59,16 @@ public class SonWinChainTests
         CsvGoldenAsserter.AssertMatchesGolden(lines, Source("Goldens", "sonwin", "customers.jsonl"));
     }
 
-    /// <summary>The exchange file for the fixture, on a fixed day, with the fixture's spot code as the spot addition.</summary>
+    /// <summary>The names file template that ships next to the exe loads the way OpsCli loads it.</summary>
     [Fact]
-    public void Exchange_file_matches_the_golden_file()
+    public void Shipped_names_file_loads()
     {
-        var codes = SonWinProductCodes.Default with { SpotAddition = ["E_KAM_Spot"] };
-        var path = Path.Combine(Path.GetTempPath(), $"exchange-{Guid.NewGuid():N}.csv");
-        try
-        {
-            using (var writer = new CsvRowWriter(path, SonWinExchangeFile.Columns))
-                foreach (var raw in Fixture())
-                    foreach (var row in SonWinExchangeFile.Rows(new SettlCustomerRead(raw).ToDomain(), new DateOnly(2026, 12, 3), codes))
-                        writer.WriteRow(row);
-            CsvGoldenAsserter.AssertMatchesGolden(File.ReadAllText(path), Source("Goldens", "sonwin", "Dataudveksling.csv"));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "tools", "settl-names.json"));
+        var table = System.Text.Json.JsonSerializer.Deserialize<SettlNameTable>(File.ReadAllText(path),
+            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        Assert.NotNull(table);
+        Assert.NotNull(table.CustomerSegments);
+        Assert.NotNull(table.SettlementSchedules);
     }
 
     [Fact]

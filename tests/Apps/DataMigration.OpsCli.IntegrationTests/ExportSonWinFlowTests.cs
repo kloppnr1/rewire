@@ -49,7 +49,6 @@ public sealed class ExportSonWinFlowTests : IAsyncLifetime
         {
             OutputDirectory = Path.Combine(_dir, "live"),
             SnapshotDirectory = Path.Combine(_dir, "snapshot"),
-            Formats = SonWinFormats.JsonLines | SonWinFormats.Csv | SonWinFormats.Excel,
             Environment = "featuretest",
             Parallelism = 2,
         });
@@ -58,11 +57,13 @@ public sealed class ExportSonWinFlowTests : IAsyncLifetime
         Assert.Empty(_tenant.Settl.Api.UnknownRoutes.Distinct());
 
         var liveLines = Path.Combine(_dir, "live", ExportSonWinRunner.JsonLinesFile);
-        Assert.Equal(File.ReadAllText(oldPath), File.ReadAllText(liveLines));
-        Assert.True(File.Exists(Path.Combine(_dir, "live", ExportSonWinRunner.ExcelFile)));
-        Assert.True(File.Exists(Path.Combine(_dir, "live", ExportSonWinRunner.CsvFile)));
-        var header = File.ReadLines(Path.Combine(_dir, "live", ExportSonWinRunner.CsvFile)).First().TrimStart('\uFEFF');
-        Assert.Equal(string.Join(';', DataMigration.ToSonWin.SonWinExchangeFile.Columns), header);
+        // The same lines, except that each contract also lists its metering points (rules version 7).
+        var diff = await JsonLinesDiff.CompareAsync(oldPath, liveLines, ["customerNumber"]);
+        Assert.Empty(diff.Added);
+        Assert.Empty(diff.Removed);
+        Assert.NotEmpty(diff.Fields);
+        Assert.All(diff.Fields, f => Assert.StartsWith("contracts[].meteringPoints[]", f.Path));
+        Assert.Equal([ExportSonWinRunner.JsonLinesFile], Directory.GetFiles(Path.Combine(_dir, "live")).Select(Path.GetFileName));
 
         Assert.True(SettlSnapshot.IsComplete(Path.Combine(_dir, "snapshot")));
         var info = SettlSnapshot.ReadInfo(Path.Combine(_dir, "snapshot"));
@@ -101,7 +102,6 @@ public sealed class ExportSonWinFlowTests : IAsyncLifetime
             {
                 OutputDirectory = run.Directory,
                 SnapshotDirectory = Path.Combine(snapshots, run.Name),
-                Formats = SonWinFormats.JsonLines | SonWinFormats.Csv,
                 Environment = "featuretest",
                 Parallelism = 2,
             }, ct);
@@ -119,7 +119,8 @@ public sealed class ExportSonWinFlowTests : IAsyncLifetime
         Assert.Equal($"snapshots/{ShareDelivery.RunName(now)}", (string?)manifest["snapshot"]);
         var files = manifest["files"]!.AsArray().Select(f => (string)f!["name"]!).ToList();
         Assert.Equal(["customers.jsonl", "delta.jsonl"], files.Take(2));
-        Assert.Contains(ExportSonWinRunner.CsvFile, files);
+        Assert.Equal(2, files.Count);
+        Assert.Null(manifest["exchangeFile"]);
         Assert.True(SettlSnapshot.IsComplete(Path.Combine(snapshots, ShareDelivery.RunName(now))));
 
         Assert.Equal(0, new ShareDeliveryCheck(() => now, _ => { }).Run(root, "featuretest", TimeSpan.FromHours(26)));
@@ -142,7 +143,6 @@ public sealed class ExportSonWinFlowTests : IAsyncLifetime
         {
             OutputDirectory = Path.Combine(_dir, name),
             SnapshotDirectory = Path.Combine(_dir, name + "-snap"),
-            Formats = SonWinFormats.JsonLines | SonWinFormats.Csv,
             NameTable = table,
             Parallelism = 2,
         });
@@ -169,13 +169,5 @@ public sealed class ExportSonWinFlowTests : IAsyncLifetime
         var line = JsonNode.Parse(File.ReadLines(Path.Combine(_dir, "named", ExportSonWinRunner.JsonLinesFile)).Single())!;
         Assert.Equal("Erhverv", (string?)line["customerSegment"]);
         Assert.Equal("KvartalAC", (string?)line["settlementSchedule"]?["name"]);
-        var rows = File.ReadAllLines(Path.Combine(_dir, "named", ExportSonWinRunner.CsvFile));
-        var header = rows[0].TrimStart('\uFEFF').Split(';').ToList();
-        Assert.All(rows.Skip(1), r =>
-        {
-            var cells = r.Split(';');
-            Assert.Equal("Erhverv", cells[header.IndexOf("Kunde_Segment")]);
-            Assert.Equal("Quarterly", cells[header.IndexOf("Mp_Afregningsfrekvens")]);
-        });
     }
 }

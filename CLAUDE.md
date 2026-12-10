@@ -12,7 +12,7 @@ Organised by system and by migration side. A migration is a pair: a `From<Source
 | `src/Domain/` | The neutral domain model: customer, payer, contract, metering point, time series; `Supply` is a customer's current supply state (customer, metering points, payers, contracts, price lists) | `DataMigration.Domain`, `.Domain.Engros`, `.Domain.TimeSeries` |
 | `src/Systems/<System>/` | Access to one system, no migration logic | Xellent: `DataMigration.XellentData`, `XellentInvestigationQueries`. Settl: `DataMigration.SettlApi`, `DataMigration.SettlClient` |
 | `src/Migrations/From<Source>/` | Source system → domain model | FromXellent: `DataMigration.Domain.Xellent`. FromSettl: `DataMigration.FromSettl` (reader, snapshot, mapper) |
-| `src/Migrations/To<Target>/` | Domain model → target system | ToSettl: `DataMigration.Migration.Library`, `TimeSeries.Core`, `TimeSeries.Migration`. ToSonWin: `DataMigration.ToSonWin` (typed, versioned SonWin customer model; no formats, no delivery) |
+| `src/Migrations/To<Target>/` | Domain model → target system | ToSettl: `DataMigration.Migration.Library`, `TimeSeries.Core`, `TimeSeries.Migration`. ToSonWin: `DataMigration.ToSonWin` (typed, versioned SonWin customer model; no formats, no delivery). rewire stops at `customers.jsonl`; any format built from it belongs to its consumer, not here |
 | `src/Apps/` | The programs and their config | `DataMigration.Migration` (MigrationCli), `DataMigration.OpsCli`, `TimeSeries.Cli`, `profiles/` |
 | `tests/` | Same layout as `src/` | |
 | `docs/` | Guides by area: `xellent/`, `settl/`, `xellent-to-settl/`, `timeseries/`, plus `production-runbook.md` | |

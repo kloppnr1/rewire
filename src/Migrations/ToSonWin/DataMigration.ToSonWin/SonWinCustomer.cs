@@ -15,6 +15,9 @@ public sealed record SonWinCustomer
     public string? Cvr { get; init; }
     public string? Name { get; init; }
     public string? SupplementaryName { get; init; }
+
+    /// <summary>The attention line (Att.) for letters to the customer.</summary>
+    public string? Attention { get; init; }
     public string? Phone { get; init; }
     public string? Cellphone { get; init; }
     public string? Email { get; init; }
@@ -47,6 +50,9 @@ public sealed record SonWinAddress
     public string? HouseNumber { get; init; }
     public string? Floor { get; init; }
     public string? Room { get; init; }
+
+    /// <summary>The supplementary town name (Danish "supplerende bynavn").</summary>
+    public string? CitySubDivision { get; init; }
     public string? PostalCode { get; init; }
     public string? City { get; init; }
     public string? CountryCode { get; init; }
@@ -67,6 +73,12 @@ public sealed record SonWinMeteringPoint
     public string? Remark { get; init; }
     public string? PriceArea { get; init; }
     public string? GridArea { get; init; }
+
+    /// <summary>The balance supplier as the source identifies it.</summary>
+    public string? BalanceSupplier { get; init; }
+
+    /// <summary>The net settlement group (e.g. GroupSix); absent when the metering point is in none.</summary>
+    public string? NetSettlementGroup { get; init; }
     public string? SettlementMethod { get; init; }
     public string? Type { get; init; }
     public string? SubType { get; init; }
@@ -161,8 +173,13 @@ public sealed record SonWinPayer
     public string? Cvr { get; init; }
     public string? Name { get; init; }
     public string? SupplementaryName { get; init; }
+    public string? Attention { get; init; }
     public SonWinAddress? Address { get; init; }
     public string? Email { get; init; }
+    public string? Cellphone { get; init; }
+
+    /// <summary>The language of the payer's invoices (da, en, ...).</summary>
+    public string? InvoiceLanguage { get; init; }
     public string? InvoiceChannel { get; init; }
     public string? PaymentChannel { get; init; }
     public string? PaymentAgreement { get; init; }
@@ -187,6 +204,21 @@ public sealed record SonWinContract
     public SonWinSettlement? FinalSettlement { get; init; }
     public SonWinSettlement? OnAccountSettlement { get; init; }
     public IReadOnlyList<SonWinContractLine> Lines { get; init; } = [];
+
+    /// <summary>The metering points this contract is on, each with its period there. This is the
+    /// link from a metering point to the contract's lines and settlement terms; the copy under
+    /// <see cref="SonWinMeteringPoint.Contracts"/> names the contract only, and names can repeat.</summary>
+    public IReadOnlyList<SonWinContractMeteringPoint> MeteringPoints { get; init; } = [];
+}
+
+/// <summary>A contract on one metering point from <see cref="From"/> to <see cref="To"/>, the first day
+/// it no longer applies (absent: open end).</summary>
+public sealed record SonWinContractMeteringPoint
+{
+    /// <summary>The 18-digit metering point identification.</summary>
+    public string? MeteringPointId { get; init; }
+    public DateOnly? From { get; init; }
+    public DateOnly? To { get; init; }
 }
 
 public sealed record SonWinSettlement
@@ -206,6 +238,10 @@ public sealed record SonWinContractLine
     public decimal? UnitPrice { get; init; }
     public string? UnitPriceCurrency { get; init; }
     public string? UnitPriceQuantityUnit { get; init; }
+
+    /// <summary>A fixed quantity on the line (Settl FixedNumber), e.g. the kWh of a financial fixed price.</summary>
+    public decimal? FixedNumber { get; init; }
+    public string? FixedNumberUnit { get; init; }
     public decimal? Coverage { get; init; }
     public string? Category { get; init; }
     public decimal? ProfitSplit { get; init; }

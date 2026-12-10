@@ -32,7 +32,6 @@ var offlineStateRun = args.Contains("generate-state-from-settl", StringComparer.
     || args.Contains("export-sonwin", StringComparer.Ordinal)
     || args.Contains("export-sonwin-timeseries", StringComparer.Ordinal)
     || args.Contains("diff-export", StringComparer.Ordinal)
-    || args.Contains("sonwin-changes", StringComparer.Ordinal)
     || args.Contains("pull-state-sources", StringComparer.Ordinal)
         && (args.Contains("--only=settl", StringComparer.Ordinal)
             || args.SkipWhile(a => a != "--only").Skip(1).FirstOrDefault() == "settl");
@@ -396,7 +395,7 @@ var sonWinEnvOption = new Option<string>("--env") { Description = "Settl environ
 var sonWinOutputOption = new Option<string?>("--output") { Description = "Output folder (default: sonwin-<env>-<timestamp>)" };
 var sonWinFormatOption = new Option<string[]>("--format")
 {
-    Description = "Formats: jsonl (customers.jsonl, always), xlsx and csv (EWII's exchange file Dataudveksling, one row per metering point); default jsonl",
+    Description = "Formats: jsonl only (customers.jsonl, always written); kept so existing callers keep working",
     AllowMultipleArgumentsPerToken = true,
 };
 var sonWinCustomersOption = new Option<string[]>("--customer")
@@ -411,17 +410,15 @@ var sonWinPaymentAgreementsOption = new Option<string?>("--payment-agreements") 
 var sonWinSnapshotOption = new Option<string?>("--snapshot") { Description = "Save the Settl read to this (new or empty) folder, for a later replay" };
 var sonWinFromSnapshotOption = new Option<string?>("--from-snapshot") { Description = "Replay: map a saved snapshot instead of reading Settl (no Settl calls)" };
 var sonWinDeliverToOption = new Option<string?>("--deliver-to") { Description = "Share folder to deliver to (<dir>/<env>/<run>/customers.jsonl, delta.jsonl, manifest.json, _READY); the Settl read is saved to <dir>/<env>/snapshots/<run>. With --limit or --customer the run is a trial and goes to <dir>/<env>-trial" };
-var sonWinProductCodesOption = new Option<string?>("--product-codes") { Description = "Product element codes for the exchange file (default: sonwin-product-codes.json next to the exe)" };
 var sonWinNamesOption = new Option<string?>("--names") { Description = "Names for customer segment and settlement schedule ids Settl cannot name (default: settl-names.json next to the exe)" };
-var sonWinConsumptionOption = new Option<string?>("--consumption") { Description = "consumption.jsonl from export-sonwin-timeseries: fills the Forbrug_ columns of the exchange file" };
 var sonWinKeepOption = new Option<int>("--keep") { Description = "With --deliver-to: published runs and snapshots to keep", DefaultValueFactory = _ => 14 };
 
 var exportSonWinCommand = new Command("export-sonwin",
-    "Read-only: active Settl customers in the SonWin customer model (Settl → domain → SonWin), as JSON Lines, CSV or Excel; saves the Settl read as a snapshot, or replays one")
+    "Read-only: active Settl customers in the SonWin customer model (Settl → domain → SonWin) as customers.jsonl; saves the Settl read as a snapshot, or replays one")
 {
     sonWinEnvOption, sonWinOutputOption, sonWinFormatOption, sonWinCustomersOption, sonWinLimitOption, sonWinParallelOption,
     sonWinPseudonymiseOption, sonWinPaymentAgreementsOption, sonWinSnapshotOption, sonWinFromSnapshotOption,
-    sonWinDeliverToOption, sonWinKeepOption, sonWinProductCodesOption, sonWinConsumptionOption, sonWinNamesOption,
+    sonWinDeliverToOption, sonWinKeepOption, sonWinNamesOption,
 };
 
 exportSonWinCommand.SetAction(async (parseResult, cancellationToken) =>
@@ -436,16 +433,13 @@ exportSonWinCommand.SetAction(async (parseResult, cancellationToken) =>
         var customers = (parseResult.GetValue(sonWinCustomersOption) ?? [])
             .SelectMany(c => c.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .ToArray();
-        var formats = ExportSonWinRunner.ParseFormats(parseResult.GetValue(sonWinFormatOption) is { Length: > 0 } f ? ["jsonl", .. f] : ["jsonl"]);
-        var productCodesFile = parseResult.GetValue(sonWinProductCodesOption) ?? Path.Combine(AppContext.BaseDirectory, "sonwin-product-codes.json");
-        var productCodes = DataMigration.ToSonWin.SonWinProductCodes.Default;
-        if (File.Exists(productCodesFile))
-            productCodes = JsonSerializer.Deserialize<DataMigration.ToSonWin.SonWinProductCodes>(File.ReadAllText(productCodesFile),
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip })
-                ?? productCodes;
-        else if (parseResult.GetValue(sonWinProductCodesOption) != null)
+        var unknownFormats = (parseResult.GetValue(sonWinFormatOption) ?? [])
+            .SelectMany(v => v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Where(v => !v.Equals("jsonl", StringComparison.OrdinalIgnoreCase) && !v.Equals("json", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (unknownFormats.Count > 0)
         {
-            Console.Error.WriteLine($"ERROR: product codes file {productCodesFile} not found");
+            Console.Error.WriteLine($"ERROR: unknown format(s) {string.Join(", ", unknownFormats)}: export-sonwin writes customers.jsonl only");
             return 1;
         }
         var namesFile = parseResult.GetValue(sonWinNamesOption) ?? Path.Combine(AppContext.BaseDirectory, "settl-names.json");
@@ -461,7 +455,6 @@ exportSonWinCommand.SetAction(async (parseResult, cancellationToken) =>
         ExportSonWinRunOptions Options(string outputDirectory, string? snapshot) => new()
         {
             OutputDirectory = outputDirectory,
-            Formats = formats,
             SnapshotDirectory = snapshot,
             FromSnapshot = parseResult.GetValue(sonWinFromSnapshotOption),
             Environment = settlEnv,
@@ -470,9 +463,7 @@ exportSonWinCommand.SetAction(async (parseResult, cancellationToken) =>
             Parallelism = parseResult.GetValue(sonWinParallelOption),
             Pseudonymise = parseResult.GetValue(sonWinPseudonymiseOption),
             PaymentAgreementsCsv = parseResult.GetValue(sonWinPaymentAgreementsOption),
-            ProductCodes = productCodes,
             NameTable = nameTable,
-            ConsumptionSummary = parseResult.GetValue(sonWinConsumptionOption),
         };
 
         var deliverTo = parseResult.GetValue(sonWinDeliverToOption);
@@ -609,52 +600,6 @@ diffExportCommand.SetAction(async (parseResult, cancellationToken) =>
     }
 });
 rootCommand.Subcommands.Add(diffExportCommand);
-
-// === sonwin-changes command ===
-var changesCurrentArgument = new Argument<string>("run") { Description = "The run folder to deliver (holds Dataudveksling*.csv)" };
-var changesPreviousOption = new Option<string?>("--previous") { Description = "The run folder EWII got last; none: every row is Ny" };
-var sonWinChangesCommand = new Command("sonwin-changes",
-    "Offline: for each exchange file in the run folder (Dataudveksling.csv and the group files) write <name>_Ændringer.csv and .xlsx, the metering points that differ from the same file in the previous run (Ændring = Ny, Ændret, Fjernet)")
-{
-    changesCurrentArgument, changesPreviousOption,
-};
-sonWinChangesCommand.SetAction(async (parseResult, cancellationToken) =>
-{
-    try
-    {
-        var run = parseResult.GetValue(changesCurrentArgument)!;
-        var previousRun = parseResult.GetValue(changesPreviousOption);
-        var suffix = DataMigration.ToSonWin.SonWinExchangeChanges.FileBaseName[DataMigration.ToSonWin.SonWinExchangeFile.FileBaseName.Length..];
-        var files = Directory.GetFiles(run, DataMigration.ToSonWin.SonWinExchangeFile.FileBaseName + "*.csv")
-            .Select(Path.GetFileNameWithoutExtension).OfType<string>()
-            .Where(n => !n.EndsWith(suffix, StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList();
-        if (files.Count == 0) throw new InvalidOperationException($"{run} has no {DataMigration.ToSonWin.SonWinExchangeFile.FileBaseName}*.csv");
-        foreach (var name in files)
-        {
-            var current = DataMigration.Output.CsvFile.Read(Path.Combine(run, name + ".csv"), ';');
-            var previousPath = previousRun == null ? null : Path.Combine(previousRun, name + ".csv");
-            var previous = previousPath != null && File.Exists(previousPath)
-                ? DataMigration.Output.CsvFile.Read(previousPath, ';')
-                : ((IReadOnlyList<string>, IReadOnlyList<IReadOnlyList<string>>)?)null;
-            var result = DataMigration.ToSonWin.SonWinExchangeChanges.Compare(previous, current);
-            var baseName = Path.Combine(run, name + suffix);
-            using (var csv = new DataMigration.Output.CsvRowWriter(baseName + ".csv", result.Columns, ';'))
-            using (var xlsx = new DataMigration.Output.XlsxRowWriter(baseName + ".xlsx", DataMigration.ToSonWin.SonWinExchangeChanges.SheetName,
-                       result.Columns, DataMigration.ToSonWin.SonWinExchangeFile.NumberColumns))
-                foreach (var row in result.Rows) { csv.WriteRow(row); xlsx.WriteRow(row); }
-            Console.WriteLine($"{name}: {result.Count("Ny")} Ny, {result.Count("Ændret")} Ændret, {result.Count("Fjernet")} Fjernet" +
-                              (previous == null ? " (no previous file: every row Ny)" : ""));
-        }
-        await Task.CompletedTask;
-        return 0;
-    }
-    catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
-    {
-        Console.Error.WriteLine($"ERROR: {ex.Message}");
-        return 1;
-    }
-});
-rootCommand.Subcommands.Add(sonWinChangesCommand);
 
 
 // === report-payer-diff command ===

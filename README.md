@@ -34,7 +34,7 @@ The code is organised by system and by migration side. A migration is a pair: a 
 | [`src/Shared/`](src/Shared) | Utilities every project may use | `DataMigration.Core` |
 | [`src/Domain/`](src/Domain) | The source-agnostic domain model | `DataMigration.Domain` (Customer, Contract, MeteringPoint, …), `.Domain.Engros`, `.Domain.TimeSeries` |
 | [`src/Systems/`](src/Systems) | Access to one system each, no migration logic | `Xellent/DataMigration.XellentData` (EF Core entities), `Settl/DataMigration.SettlApi` and `Settl/DataMigration.SettlClient` (the billing platform's contracts and typed client) |
-| [`src/Migrations/`](src/Migrations) | Each side of a migration | `FromXellent/DataMigration.Domain.Xellent` (Xellent → domain loader, representative resolver, validators), `ToSettl/DataMigration.Migration.Library` (the `create` pipeline), `ToSettl/TimeSeries.Migration` (time series extract and post) |
+| [`src/Migrations/`](src/Migrations) | Each side of a migration | `FromXellent/DataMigration.Domain.Xellent` (Xellent → domain loader, representative resolver, validators), `ToSettl/DataMigration.Migration.Library` (the `create` pipeline), `ToSettl/TimeSeries.Migration` (time series extract and post), `ToSonWin/DataMigration.ToSonWin` (the SonWin customer data model; `export-sonwin` stops at `customers.jsonl`, and any format built from it belongs to its consumer) |
 | [`src/Apps/`](src/Apps) | The command-line tools | `DataMigration.Migration` (MigrationCli, `create`), `DataMigration.OpsCli` (reports, reconciliation, state generation, repairs), `TimeSeries.Cli` |
 | [`tests/`](tests) | Tests, in the same layout as `src/` | |
 | [`docs/`](docs) | Guides by area | `xellent/`, `settl/`, `xellent-to-settl/`, `timeseries/` |

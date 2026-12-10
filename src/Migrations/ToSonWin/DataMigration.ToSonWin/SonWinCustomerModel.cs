@@ -18,11 +18,11 @@ public static class SonWinCustomerModel
 
     /// <summary>
     /// The version of the rules that produce the model: which customers, which fields and how each is
-    /// derived, in customers.jsonl and in the exchange file (<see cref="SonWinExchangeFile"/>). Raise it
+    /// derived, in customers.jsonl. Raise it
     /// with every change to the output, and record the change with the new version in the project's
     /// rules for the customer export.
     /// </summary>
-    public const int RulesVersion = 6;
+    public const int RulesVersion = 7;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -39,6 +39,7 @@ public static class SonWinCustomerModel
         Cvr = customer.Cvr,
         Name = customer.Name,
         SupplementaryName = customer.SupplementaryName,
+        Attention = customer.Attention,
         Phone = customer.Phone,
         Cellphone = customer.Cellphone,
         Email = customer.Email,
@@ -130,6 +131,8 @@ public static class SonWinCustomerModel
         Remark = mp.Remark,
         PriceArea = mp.PriceArea,
         GridArea = mp.GridArea,
+        BalanceSupplier = mp.BalanceSupplier,
+        NetSettlementGroup = mp.NetSettlementGroup,
         SettlementMethod = mp.SettlementMethod,
         Type = mp.Type,
         SubType = mp.SubType,
@@ -189,8 +192,11 @@ public static class SonWinCustomerModel
         Cvr = p.Cvr,
         Name = p.Name,
         SupplementaryName = p.SupplementaryName,
+        Attention = p.Attention,
         Address = Address(p.Address),
         Email = p.Email,
+        Cellphone = p.Cellphone,
+        InvoiceLanguage = p.InvoiceLanguage,
         InvoiceChannel = p.InvoiceChannel,
         PaymentChannel = p.PaymentChannel,
         PaymentAgreement = p.PaymentAgreement,
@@ -222,11 +228,19 @@ public static class SonWinCustomerModel
             UnitPrice = l.UnitPrice,
             UnitPriceCurrency = l.UnitPriceCurrency,
             UnitPriceQuantityUnit = l.UnitPriceQuantityUnit,
+            FixedNumber = l.FixedNumber,
+            FixedNumberUnit = l.FixedNumberUnit,
             Coverage = l.Coverage,
             Category = l.Category,
             ProfitSplit = l.ProfitSplit,
             VolumeFlexibility = l.VolumeFlexibility,
             LastUpdated = l.LastUpdated,
+        })],
+        MeteringPoints = [.. c.MeteringPoints.Select(l => new SonWinContractMeteringPoint
+        {
+            MeteringPointId = l.Identification,
+            From = l.From,
+            To = l.To,
         })],
     };
 
@@ -243,6 +257,7 @@ public static class SonWinCustomerModel
         HouseNumber = a.HouseNumber,
         Floor = a.Floor,
         Room = a.Room,
+        CitySubDivision = a.CitySubDivision,
         PostalCode = a.PostalCode,
         City = a.City,
         CountryCode = a.CountryCode,
