@@ -1,0 +1,12 @@
+{
+  "Name": "template-customers",
+  "Description": "Example profile with the two made-up template customers. Copy it to make your own.",
+  "StartingPayerId": 10000,
+  "Accounts": [
+    "800001",
+    "800002"
+  ],
+  "Extraction": {
+    "DeliveryCategory": "El-ekstern"
+  }
+}

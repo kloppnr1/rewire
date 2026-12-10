@@ -1,0 +1,34 @@
+# Justified exceptions for tools/realdata-guard/scan-real-data.js.
+# One per line: <path> <value>  # why it is not real data
+# <path> is repo-relative with forward slashes, or * for any file.
+# Keep this file empty unless a value is proven made up and cannot be changed.
+
+# Bank account number in a PayerBilling test payload, not a customer number.
+tests/Apps/DataMigration.OpsCli.Tests/Services/ExportPseudonymiserTests.cs 1234567  # bank account in PayerBilling
+
+# Owner-customer test value. Settl owner customers are numbered 900000-909999 and the test is about
+# that range, so it cannot use 8000xx. 909989 is near the top of the range, far above the owners allocated so far.
+tests/Systems/Settl/DataMigration.SettlClient.Tests/SettlMeteringPointLookupServiceTests.cs 909989  # owner-range test value
+
+# Padding test values. Production left-pads short accounts with 9, so these tests need a five-digit
+# account and its padded six-digit form. Made up: 800NN and 9800NN.
+# PENDING: confirm in Xellent that no account is 800NN (five digits) or 9800NN.
+* 80017  # padding test value
+* 980017  # padding test value
+* 80054  # five-digit test account, groupmate of 80052
+* 80055  # five-digit test account, groupmate of 80053
+* 80012  # padding test value
+* 980012  # padding test value
+* 80041  # padding test value
+* 980041  # padding test value
+* 80043  # padding test value
+* 980043  # padding test value
+* 80052  # padding test value
+* 980052  # padding test value
+* 80053  # padding test value
+* 980053  # padding test value
+
+# Padded form of the made-up three-digit test account "100"; the test checks the un-padding.
+# PENDING: same Xellent check (no account 999100).
+tests/Apps/DataMigration.OpsCli.Tests/Runners/ReportMissingEmailRunnerTests.cs 999100  # padded "100"
+tests/Apps/DataMigration.OpsCli.IntegrationTests/Fixtures/ContractTestProvisioningFixture.cs 29658149  # synthetic VAT number (fails mod-11) already provisioned in featuretest; changing it would orphan that customer

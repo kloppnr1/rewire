@@ -1,0 +1,21 @@
+name: real-data scan
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scanner tests
+        run: node --test tools/realdata-guard/scan-real-data.test.js
+      - name: Scan tracked files
+        run: node tools/realdata-guard/scan-real-data.js

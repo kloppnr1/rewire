@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocks a commit whose staged content holds data from real systems.
+# Enable once per clone: git config core.hooksPath .githooks
+exec node tools/realdata-guard/scan-real-data.js --staged
